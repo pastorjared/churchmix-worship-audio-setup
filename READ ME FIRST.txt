@@ -1,4 +1,4 @@
-CHURCHMIX 0.23 - FIRST REHEARSAL
+CHURCHMIX 0.24 - FIRST REHEARSAL
 
 This is a test version. Do not put it on a live service yet.
 Your Logic setup is not changed. To go back, quit ChurchMix and open Logic as usual.
@@ -59,12 +59,12 @@ COMING FROM LOGIC
    Sends (Bus 5, B 15 ...)  = blue is on. Click to switch. Turn the small knob beside it for the amount. Double-click it for the usual amount.
                               Bus 5 = Drums 2, B 15 = Verb 1, B 17 = Verb 2, B 13 = Verb 3, B 21 = Slap, B 19 = Delay 1, B 23 = Delay 3.
    Group / Lead             = your Logic groups. On singers it is the "Make lead" button.
-   Inspector (top left)     = opens a panel with extra controls: Louder / softer, tone, and Whole mix. It is closed to start with.
+   Inspector (left, under Setup) = opens a panel with extra controls: Louder / softer, tone, and Whole mix. It is closed to start with.
    Yellow round icon        = shared channels. See below.
    Solo and mute change what the stream hears, the same as Logic. (See PRIVATE SOLO if you want it to be private.)
 
 VOCALS TOO LOUD, OR BAND TOO THIN?
-   Press Inspector (top left), then Whole mix, and move "Band fullness". Right = more band, left = more vocal. It only affects worship.
+   Press Inspector (left, under Setup), then Whole mix, and move "Band fullness". Right = more band, left = more vocal. It only affects worship.
    For one instrument, click its name and use "Louder / softer", or move its fader.
 
 CHAN EQ, COMP, GATE: OPEN THEM LIKE IN LOGIC
@@ -80,6 +80,34 @@ Click a blue slot on any strip and its window opens. Drag a window by its title.
    Shared strips have windows too: Reverb, Delay, Comp, Exciter, Match EQ, Loudness.
 Drag a knob up or down. Double-click a knob, or press "Back to automatic", to undo. The round button switches it off and on.
 Left and right pairs change together. Auto never touches these: what you set stays, and it is saved.
+
+CHURCHMIX OR RUN LOGIC (the switch at the top left)
+   ChurchMix    = ChurchMix makes the sound for the stream, all by itself. Quit Logic, or mute its Stereo Out.
+   Run Logic    = Logic makes the sound with your own template. ChurchMix goes silent and moves the faders inside Logic.
+   Try Run Logic in a rehearsal first. It has not been tried on a real Logic yet.
+
+   One-time setup, about five minutes. Do it before a rehearsal:
+     1. Quit Logic. Open ChurchMix, press Start, then press Run Logic.
+     2. Open your project in Logic.
+     3. In Logic: Logic Pro > Control Surfaces > Setup.
+        Not there? Turn on the complete features in Logic Pro > Settings > Advanced.
+     4. If a Mackie Control is already in the window, click it. If not: New > Install, pick Mackie Control, press Add.
+     5. Set Output Port to ChurchMix and Input Port to ChurchMix. Close the window.
+     6. In ChurchMix the Logic channels show up. Check that each has the right name next to it, then press These are right.
+   After that: open ChurchMix, open Logic, done.
+
+   What it does in Logic
+     Starts from where Logic's faders are, and leaves them there.
+     Drums, guitars and keys: moves one only if that player is clearly louder or softer than in the good mix.
+     Singers and speakers: small moves, never more than 5 dB.
+     Someone speaks: the Band and Vocals faders go down, and come back afterwards.
+     It never touches EQ, compressors, gates, sends, pans, record or save.
+   Remember this mix (in the Run Logic window) = press it when Logic sounds right. That is the balance it keeps, next week too.
+   You move a channel fader, here or in Logic = it is yours. Double-click it here to give it back. It stays where you left it.
+   Auto mix off = ChurchMix moves nothing in Logic.
+   Switch back to ChurchMix, or quit it = the faders ChurchMix moved go back to where they were.
+   Logic crashes or is quit = ChurchMix makes the sound by itself, so the stream does not go silent.
+   Solo is off here while Logic runs. Use Solo in Logic. The faded parts of the window are not used while Logic runs.
 
 SHARED CHANNELS (the strips with a yellow round icon)
 One fader for a whole group. Auto never moves these, and never changes tone, reverb or sends. They are always yours.

@@ -19,7 +19,7 @@ mkdir -p "$HOME/.churchmix"; echo "$N" > "$PICK"; echo "Using icon $N."; echo
 echo "Building ChurchMix. This takes a minute or two..."
 B="$(mktemp -d)"
 clang -O2 -w -c src/miniaudio.c -o "$B/miniaudio.o"
-clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -w src/main.cpp "$B/miniaudio.o" -o "$B/churchmix" -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -lpthread -lm
+clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -w src/main.cpp "$B/miniaudio.o" -o "$B/churchmix" -framework CoreFoundation -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -lpthread -lm
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "src/icons/$N.icns" "$APP/Contents/Resources/ChurchMix.icns" || true
 cp "$B/churchmix" "$APP/Contents/MacOS/churchmix"
@@ -37,7 +37,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleName</key><string>ChurchMix</string>
 <key>CFBundleIconFile</key><string>ChurchMix</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.23</string>
+<key>CFBundleShortVersionString</key><string>0.24</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoadsInWebContent</key><true/></dict>

@@ -175,7 +175,7 @@ def handoff():
         say('%s %s%s' % (r['at'], r['what'], ' (undone)' if r.get('undone') else ''))
     say('changes to the program itself:')
     any_ = False
-    for f in ('engine.h', 'main.cpp', 'ui.html'):
+    for f in ('engine.h', 'logic.h', 'main.cpp', 'ui.html'):
         with open(os.path.join(HERE, 'base', f)) as a, open(os.path.join(HERE, '..', 'src', f)) as b:
             d = list(difflib.unified_diff(a.read().splitlines(), b.read().splitlines(), 'base/' + f, 'src/' + f, lineterm='', n=0))
         any_ |= bool(d)

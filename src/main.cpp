@@ -133,7 +133,9 @@ static void feed(const float* x, int ch, ma_uint32 n, float rate) {
 }
 static void onIn(ma_device* d, void*, const void* in, ma_uint32 n) { feed((const float*)in, d->capture.channels, n, (float)d->sampleRate); }
 static void onPh(ma_device* d, void* out, const void*, ma_uint32 n) { rsPh.pull(phRing, (float*)out, d->playback.channels, n); phBeats++; }
-static void onOut(ma_device* d, void* out, const void*, ma_uint32 n) { rs.pull(mixRing, (float*)out, d->playback.channels, n); outBeats++; }
+static void onOut(ma_device* d, void* out, const void*, ma_uint32 n) { rs.pull(mixRing, (float*)out, d->playback.channels, n);
+  static float g = 1; float want = C.silent ? 0 : 1, pk = 0, *o = (float*)out; for (ma_uint32 i = 0; i < n; i++) { g += (want - g) * .002f; if (want < .5f && g < 1e-4f) g = 0; for (ma_uint32 c = 0; c < d->playback.channels; c++) { *o *= g; pk = std::max(pk, fabsf(*o++)); } }  // while Logic makes the sound, nothing at all goes to the stream from here
+  C.sent = std::max(pk, C.sent * .97f); outBeats++; }
 
 struct Dev { string name; ma_device_id id; int ch; };
 static void listDevs(std::vector<Dev>& in, std::vector<Dev>& out) {
@@ -198,11 +200,12 @@ static long long schedTime(int dir) {
   while (std::getline(f, e, ',')) { int d, h, m; if (sscanf(e.c_str(), "%d %d:%d", &d, &h, &m) != 3) continue; for (int k = 0; k <= 7; k++) { time_t t = (time_t)now; tm l; localtime_r(&t, &l); l.tm_mday += k * dir; l.tm_hour = h; l.tm_min = m; l.tm_sec = 0; l.tm_isdst = -1; time_t w = mktime(&l); if (d != 7 && l.tm_wday != d) continue; if (dir < 0 ? (w <= now && w > best) : (w > now && (!best || w < best))) best = w; } }
   return best;
 }
+static string logicText();
 static void saveConfig(const string& path) {
   if (path.empty() && practice) return;  // practising never touches the live settings
   std::ostringstream o; { std::lock_guard<std::mutex> g(mx); o << "in 0 " << inName << "\nout 0 " << outName << "\nphones 0 " << phName << "\nlive 0 " << (int)liveMode << "\nsched 0 " << sched << "\nfired 0 " << fired << "\n"; for (int i = 0; i < MAXCH; i++) o << "name " << i << " " << chName[i] << "\n"; }
   for (int i = 0; i < MAXCH; i++) { auto& c = C.ch[i]; o << "role " << i << " " << c.role << "\nnudge " << i << " " << c.nudge << "\ntaste " << i << " " << c.taste << "\ntastes " << i << " " << c.tasteS << "\ntn " << i << " " << c.tn << "\ntns " << i << " " << c.tnS << "\nmute " << i << " " << (int)c.mute << "\n"; if (c.src != i) o << "src " << i << " " << c.src << "\n"; if (c.ref > -100) o << "ref " << i << " " << c.ref << "\n"; if (!std::isnan(gainSaved[i])) o << "gain " << i << " " << gainSaved[i] << "\n"; if (!c.panAuto) o << "pan " << i << " " << c.pan << "\n"; for (int t = 0; t < T_COUNT; t++) if (c.tw[t] != 0) o << TW[t] << " " << i << " " << c.tw[t] << "\n"; for (int k = 0; k < SD_COUNT; k++) o << SW[k] << " " << i << " " << c.snd[k] << "\n"; for (int q = 0; q < X_COUNT; q++) if (c.fx[q] > FX_AUTO) o << FXS[q].key << " " << i << " " << c.fx[q] << "\n"; if (c.manual) { o << "fader " << i << " " << c.fader << "\n"; if (c.frozen) o << "frozen " << i << " 1\n"; } }
-  for (int b = 0; b < B_COUNT; b++) { auto& u = C.bus[b]; o << "b_fader " << b << " " << u.fader << "\nb_mute " << b << " " << (int)u.mute << "\nb_len " << b << " " << u.len << "\n"; for (int k = 0; k < BV_COUNT; k++) o << BW[k] << " " << b << " " << u.v[k] << "\n"; } for (int k = 0; k < SD_COUNT; k++) o << "vsend " << k << " " << C.vsnd[k] << "\n"; o << "scale 0 2\nkit 0 2\nautomix 0 " << (int)C.autoOn << "\nlayout 0 2\nlearn 0 " << (int)learnOn << "\nfollow 0 " << C.follow << "\nverb 0 " << C.verb << "\nunder 0 " << C.under << "\nband 0 " << C.band << "\nloud 0 " << C.loud << "\nwide 0 " << C.wide << "\nmatch 0 " << C.match << "\nmaster 0 " << C.master << "\nip 0 " << mixerIp << "\ndeskmutes 0 " << (int)followMutes << "\n";
+  for (int b = 0; b < B_COUNT; b++) { auto& u = C.bus[b]; o << "b_fader " << b << " " << u.fader << "\nb_mute " << b << " " << (int)u.mute << "\nb_len " << b << " " << u.len << "\n"; for (int k = 0; k < BV_COUNT; k++) o << BW[k] << " " << b << " " << u.v[k] << "\n"; } for (int k = 0; k < SD_COUNT; k++) o << "vsend " << k << " " << C.vsnd[k] << "\n"; o << "scale 0 2\nkit 0 2\nautomix 0 " << (int)C.autoOn << "\nlayout 0 2\nlearn 0 " << (int)learnOn << "\nfollow 0 " << C.follow << "\nverb 0 " << C.verb << "\nunder 0 " << C.under << "\nband 0 " << C.band << "\nloud 0 " << C.loud << "\nwide 0 " << C.wide << "\nmatch 0 " << C.match << "\nmaster 0 " << C.master << "\nip 0 " << mixerIp << "\ndeskmutes 0 " << (int)followMutes << "\n"; if (path.empty()) o << logicText();
   std::lock_guard<std::mutex> l(cfgMx); string p = path.empty() ? cfgPath : path; if (p.empty()) return; { std::ofstream f(p + ".tmp"); f << o.str(); if (!f.good()) return; } rename((p + ".tmp").c_str(), p.c_str());
 }
 // This church's board, X32 channel 1 to 32. Used the first time ChurchMix opens and by the "Load our Logic layout" button.
@@ -289,10 +292,14 @@ static string learnFrom(int i) {
   int m = c.pair; for (int j : {i, m}) if (j >= 0 && j < MAXCH && (j == i || C.ch[j].role == r)) { auto& q = C.ch[j]; (talk ? q.tasteS : q.taste) = now; (talk ? q.tnS : q.tn)++; if (!talk) q.nudge = 0; }  // both sides of a stereo pair
   char b[120]; std::lock_guard<std::mutex> g(mx); snprintf(b, sizeof b, "%s %.1f dB %s%s", chName[i].c_str(), fabsf(now), now < 0 ? "softer" : "louder", talk ? " while someone speaks" : ""); return b; }
 static void sayLearned(const string& s) { if (s.empty()) return; std::lock_guard<std::mutex> g(mx); learnMsg = "Auto learned: " + s + " than it would choose itself."; learnN++; }
+static string js(const string& s);
+#include "logic.h"
+static string logicText() { return LG.text(); }
 static bool command(const string& line) {
   std::istringstream s(line); string k, v; int i = 0; s >> k >> i; std::getline(s, v); if (!v.empty() && v[0] == ' ') v.erase(0, 1); for (auto& c : v) if ((unsigned char)c < 32) c = ' ';
   float x = (float)atof(v.c_str()); if (!std::isfinite(x)) return false; bool ci = i >= 0 && i < MAXCH;
   if (liveMode && k == "relearn") return false;
+  if (k == "lgon") { LG.on = x > 0; return true; } if (k == "lgever") { LG.everLinked = x > 0; return true; } if (k == "lgmap") { std::lock_guard<std::mutex> g(LG.mx2); LG.map[v] = i; return true; } if (k == "lgref") { std::lock_guard<std::mutex> g(LG.mx2); LG.refs[i] = x; return true; }
   if (k == "in" || k == "out") { std::lock_guard<std::mutex> g(mx); if (liveMode && !(k == "in" ? inName : outName).empty()) return false; (k == "in" ? inName : outName) = v; if (k == "out" && !phName.empty() && v == phName) { phName = ""; phMsg = ""; C.soloPhones = false; C.compare = false; for (auto& c : C.ch) c.solo = false; } }
   else if (k == "phones") { std::lock_guard<std::mutex> g(mx); if (!v.empty() && (v == outName || samePlace(v))) { phMsg = "That output feeds the stream, so it cannot be the listening device. Pick another one."; return false; } if (v != phName) for (auto& c : C.ch) c.solo = false; phName = v; phMsg = ""; C.compare = false; C.soloPhones = !v.empty(); }
   else if (k == "compare") C.compare = x > 0 && C.soloPhones; else if (k == "seek") playSeek = std::max(0.f, x);
@@ -330,7 +337,8 @@ static bool command(const string& line) {
   else if (k == "deskmutes") followMutes = x > 0;
   else if (k == "master") C.master = clampf(x, -60, 0); else if (k == "ip") { std::lock_guard<std::mutex> g(mx); mixerIp = v; }
   else if (k == "verb") C.verb = clampf(x, -20, 10); else if (k == "under") C.under = clampf(x, -12, 9); else if (k == "band") C.band = clampf(x, -6, 6); else if (k == "loud") C.loud = clampf(x, -24, -12); else if (k == "wide") C.wide = clampf(x, 0, 100); else if (k == "match") C.match = clampf(x, 0, 100);
-  else if (k == "scene") C.sceneForce = (int)clampf(x, -1, S_COUNT - 1); else if (k == "automix") { if (x > 0 && !C.autoOn) for (auto& c : C.ch) if (c.frozen) { c.frozen = false; c.manual = false; } C.autoOn = x > 0; if (x <= 0) for (auto& c : C.ch) if (!c.manual) { c.frozen = true; c.manual = true; } }  // one press: the whole desk is by hand else if (k == "outmute") C.outMute = x > 0;
+  else if (k == "scene") C.sceneForce = (int)clampf(x, -1, S_COUNT - 1); else if (k == "automix") { if (x > 0 && !C.autoOn) for (auto& c : C.ch) if (c.frozen) { c.frozen = false; c.manual = false; } C.autoOn = x > 0; if (x <= 0) for (auto& c : C.ch) if (!c.manual) { c.frozen = true; c.manual = true; } }  // one press: the whole desk is by hand
+  else if (k == "outmute") C.outMute = x > 0;
   else if (k == "relearn") C.relearn++; else { if (ci) for (int t = 0; t < T_COUNT; t++) if (k == TW[t]) { C.ch[i].tw[t] = t == T_LOWCUT ? (x < 20 ? 0 : clampf(x, 20, 500)) : clampf(x, -12, 12); if (t == T_COMP) C.ch[i].fx[X_THR] = FX_AUTO; C.ch[i].dirty++; return true; } if (ci) for (int q = 0; q < SD_COUNT; q++) if (k == SW[q]) { C.ch[i].snd[q] = clampf(x, -60, 6); return true; } return false; }
   return true;
 }
@@ -404,9 +412,17 @@ static string stateJson() {
     << ",\"L\":" << C.mL << ",\"R\":" << C.mR << ",\"lufs\":" << C.lufs << ",\"lim\":" << C.limGr << ",\"verb\":" << C.verb << ",\"under\":" << C.under << ",\"band\":" << C.band << ",\"loud\":" << C.loud << ",\"wide\":" << C.wide << ",\"match\":" << C.match << ",\"fm\":" << (int)followMutes << ",\"glink\":" << gainLink << ",\"master\":" << C.master << ",\"ip\":" << js(mixerIp) << ",\"follow\":" << C.follow << ",\"learn\":" << (int)learnOn << ",\"ln\":" << learnN << ",\"lmsg\":" << js(learnMsg)<< ",\"ideal\":" << (access(besideCfg("ideal mix.txt").c_str(), F_OK) == 0) << ",\"mix\":" << js(mixNow) << ",\"undo\":" << (access(besideCfg("before ideal mix.txt").c_str(), F_OK) == 0) << ",\"bus\":[";
   for (int b = 0; b < B_COUNT; b++) { auto& u = C.bus[b]; o << (b ? "," : "") << "{\"f\":" << u.fader << ",\"m\":" << (int)u.mute << ",\"o\":" << u.m << ",\"gr\":" << u.gr << ",\"len\":" << u.len << ",\"v\":["; for (int k = 0; k < BV_COUNT; k++) o << (k ? "," : "") << u.v[k]; o << "]}"; } o << "],\"vs\":["; for (int k = 0; k < SD_COUNT; k++) o << (k ? "," : "") << C.vsnd[k]; o << "],\"ch\":[";
   for (int i = 0; i < MAXCH; i++) { auto& c = C.ch[i]; o << (i ? "," : "") << "{\"n\":" << js(chName[i]) << ",\"r\":" << c.role << ",\"m\":" << (int)c.mute << ",\"man\":" << (int)c.manual << ",\"f\":" << c.fader << ",\"nu\":" << c.nudge << ",\"ta\":" << c.taste << ",\"ts\":" << c.tasteS << ",\"tn\":" << c.tn + c.tnS << ",\"sn\":[" << c.snd[0] << "," << c.snd[1] << "," << c.snd[2] << "," << c.snd[3] << "," << c.snd[4] << "," << c.snd[5] << "," << c.snd[6] << "]" << ",\"i\":" << c.mIn << ",\"o\":" << c.mOut << ",\"a\":" << (int)c.mActive << ",\"k\":" << c.mNotch << ",\"s\":" << c.src << ",\"dm\":" << (int)c.deskMute << ",\"pr\":" << c.pair << ",\"so\":" << (int)c.solo << ",\"p\":" << (running || c.panAuto ? (float)c.mPan : (float)c.pan) << ",\"pa\":" << (int)c.panAuto << ",\"gr\":" << c.mGr << ",\"t\":["; for (int t = 0; t < T_COUNT; t++) o << (t ? "," : "") << c.tw[t]; o << "],\"lv\":" << c.mLev << ",\"th\":" << c.mThr << ",\"ud\":" << c.mUnd << ",\"st\":" << c.mSet << ",\"ms\":" << c.mMiss << ",\"gg\":" << c.mGate << ",\"rf\":[" << c.mRing[0] << "," << c.mRing[1] << "," << c.mRing[2] << "," << c.mRing[3] << "],\"x\":{"; bool any = false; for (int q = 0; q < X_COUNT; q++) if (c.fx[q] > FX_AUTO) { o << (any ? "," : "") << "\"" << (FXS[q].key + 2) << "\":" << c.fx[q]; any = true; } o << "}}"; }
-  o << "]}"; return o.str();
+  o << "],\"lg\":{" << LG.json() << "}}"; return o.str();
 }
 static string devJson() { static std::mutex dm; std::lock_guard<std::mutex> l(dm); std::vector<Dev> a, b; listDevs(a, b); std::ostringstream o; auto put = [&](std::vector<Dev>& v) { for (size_t i = 0; i < v.size(); i++) o << (i ? "," : "") << "{\"n\":" << js(v[i].name) << ",\"c\":" << v[i].ch << "}"; }; o << "{\"in\":["; put(a); o << "],\"out\":["; put(b); o << "],\"roles\":["; for (int i = 0; i < R_COUNT; i++) o << (i ? "," : "") << js(ROLES[i].name); o << "],\"layout\":" << js(LAYOUT) << ",\"bus\":["; for (int b = 0; b < B_COUNT; b++) o << (b ? "," : "") << "{\"k\":" << js(BUSES[b].key) << ",\"n\":" << js(BUSES[b].name) << ",\"i\":" << js(BUSES[b].in) << ",\"h\":" << BUSES[b].home << "}"; o << "],\"on\":["; for (int k = 0; k < SD_COUNT; k++) o << (k ? "," : "") << SEND_ON[k]; o << "],\"eq\":["; for (int i = 0; i < R_COUNT; i++) { auto& d = ROLES[i]; o << (i ? ",[" : "[") << d.group << "," << d.hpf; for (float v : {d.f1, d.g1, d.q1, d.f2, d.g2, d.q2, d.f3, d.g3, d.q3, d.shF, d.shG, d.cThr, d.cRat, d.cAtt, d.cRel, d.expDepth}) o << "," << v; auto h = shapeOf(i); auto g = gateOf(i); o << "," << h.lo2 << "," << h.hc << "," << h.hc2 << "," << h.sub << "," << (g.hi > 0) << "," << g.hold << "," << g.rel << "]"; } o << "]}"; return o.str(); }
+
+// While Logic makes the sound, faders and mutes on the screen are Logic's faders and mutes.
+static bool logicCmd(const string& line) {
+  std::istringstream s(line); string k; int i = -1; float x = 0; s >> k >> i >> x; if (!std::isfinite(x)) return true;
+  if (k == "lgmode") { LG.on = i > 0; if (LG.on) for (auto& c : C.ch) if (!C.soloPhones) c.solo = false; saveConfig(""); return true; }
+  if (k == "lgkeep") { LG.keep(); saveConfig(""); return true; } if (k == "lgsure") { LG.sureAll(); saveConfig(""); return true; } if (k == "lgscan") { LG.rescan = 1; return true; } if (k == "lgpick") { LG.pick(i, (int)x); saveConfig(""); return true; }
+  if (k == "autoall" && LG.linked && LG.on) { std::lock_guard<std::mutex> l(LG.mx2); for (auto& t : LG.it) t.yours = false; return false; }
+  if (!LG.take(k, i, x)) return false; if (k != "solo" && k != "outmute" && k != "master" && k.compare(0, 2, "b_") && i >= 0 && i < MAXCH) { int m = C.ch[i].pair; if (m >= 0 && m < MAXCH && C.ch[m].pair == i) LG.take(k, m, x); } return true; }
 
 static int PORT = 8032;
 static bool x32Addr(sockaddr_in& a) { std::lock_guard<std::mutex> g(mx); a = sockaddr_in{}; a.sin_family = AF_INET; a.sin_port = htons(10023); return inet_pton(AF_INET, mixerIp.c_str(), &a.sin_addr) == 1; }
@@ -482,7 +498,7 @@ static void client(int fd) {
     bool post = head.rfind("POST ", 0) == 0, trusted = low.find("x-churchmix:") != string::npos; string path = head.substr(head.find(' ') + 1); path = path.substr(0, path.find(' '));
     if (!local || (post && !trusted)) { code = "403 Forbidden"; body = "no"; }  // other web pages cannot touch the mix
     else if (path == "/") { type = "text/html; charset=utf-8"; body = UI_HTML; } else if (path == "/state") { type = "application/json"; body = stateJson(); } else if (path == "/devices") { type = "application/json"; body = devJson(); }
-    else if (post && path == "/cmd") { command(data); linked(data); body = "ok"; }
+    else if (post && path == "/cmd") { if (!logicCmd(data)) { command(data); linked(data); } body = "ok"; }
     else if (path == "/recordings") body = tapes();
     else if (post && path == "/ideal") body = mixes(data == "save" ? "save " + (mixNow.empty() ? string("My ideal mix") : mixNow) : data);
     else if (path == "/mixes") { type = "application/json"; body = mixesJson(); } else if (post && path == "/mix") body = mixes(data);
@@ -535,11 +551,12 @@ int main(int argc, char** argv) {
 #endif
   int s = socket(AF_INET, SOCK_STREAM, 0), one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(PORT); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
   if (bind(s, (sockaddr*)&a, sizeof a) || listen(s, 32)) { openPage(); return 0; }  // already open: just show it
-  mkdir(dir.c_str(), 0755); cfgPath = dir + "/settings.txt"; /* the first time this version opens, lay it out like the photos */ { bool had = access(cfgPath.c_str(), F_OK) == 0; loadConfig(cfgPath); if (!newLayout) { if (had) spit(besideCfg("settings before 0.11.txt"), slurp(cfgPath)); loadBoard(); newLayout = true; } } mixInit(); ma_context_config cc = ma_context_config_init(); cc.threadPriority = ma_thread_priority_realtime;
+  mkdir(dir.c_str(), 0755); cfgPath = dir + "/settings.txt"; LG.file = dir + "/logic faders.txt"; /* the first time this version opens, lay it out like the photos */ { bool had = access(cfgPath.c_str(), F_OK) == 0; loadConfig(cfgPath); if (!newLayout) { if (had) spit(besideCfg("settings before 0.11.txt"), slurp(cfgPath)); loadBoard(); newLayout = true; } } mixInit(); ma_context_config cc = ma_context_config_init(); cc.threadPriority = ma_thread_priority_realtime;
   ma_backend nul = ma_backend_null; bool pretend = getenv("CHURCHMIX_FAKE"); if (pretend && *getenv("CHURCHMIX_FAKE") == '/') { std::ifstream f(getenv("CHURCHMIX_FAKE"), std::ios::binary); f.seekg(0, std::ios::end); fake.resize(f.tellg() / 4); f.seekg(0); f.read((char*)fake.data(), fake.size() * 4); fakeCh = 32; }
   if (ma_context_init(pretend ? &nul : nullptr, pretend ? 1 : 0, &cc, &ctx) != MA_SUCCESS) { fprintf(stderr, "no audio system\n"); return 1; }
   if (pretend && getenv("CHURCHMIX_CLOCK")) clockShift = atoll(getenv("CHURCHMIX_CLOCK")) - (long long)time(nullptr);
-  if (!fired) fired = nowSecs(); std::thread wd(watchdog), gw(gainWatch), lc(liveClock); openPage();
+  if (!fired) fired = nowSecs(); std::thread wd(watchdog), gw(gainWatch), lc(liveClock), lg([] { LG.run(); }); openPage();
   while (!quitting) { fd_set f; FD_ZERO(&f); FD_SET(s, &f); timeval tv{0, 200000}; if (select(s + 1, &f, 0, 0, &tv) > 0) { int fd = accept(s, 0, 0); if (fd >= 0) std::thread(client, fd).detach(); } }
+  LG.bye = true; for (int i = 0; i < 40 && LG.linked; i++) usleep(100000); LG.stop = true; lg.join();  // Logic's faders go back to where they were
   usleep(200000); wd.join(); gw.join(); lc.join(); stopRec(); if (clipThread.joinable()) clipThread.join(); saveConfig(""); { std::lock_guard<std::mutex> l(audioMx); closeAudio(); } ma_context_uninit(&ctx); fflush(0); _exit(0);
 }

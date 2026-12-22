@@ -59,6 +59,12 @@ Auto only moves the channel faders. Tone, reverb, sends and shared faders stay w
 The window is drawn like their Logic mixer (0.23): short faders, Logic's fader scale (top is +6), sends named Bus 5 / B 15 / B 17. The church
 asked for that: do not make the faders longer. "Louder / softer", tone and Whole mix are behind the Inspector button, which starts closed.
 
+## Run Logic (0.24)
+Two ways to run, switched at the top: **ChurchMix** (it makes the sound) or **Run Logic** (Logic makes the sound with the church's own template, ChurchMix sends silence and moves Logic's faders). `src/logic.h`.
+To Logic it is a Mackie Control with 8 faders on virtual MIDI ports named ChurchMix. It only sends fader, touch, mute, bank and global view. Never add transport, record, save or automation buttons.
+It finds its place by the channel names on the desk's little screen and moves nothing when the names do not match, nothing before the list was checked by a person, and nothing by more than small steps from where Logic's faders were. Instruments: 3 dB dead zone, -6 to +3. Singers and speakers: 1.5 dB dead zone, +-5. Under a speaker the Band and Vocals shared faders go down and come home after. Switch off or quit: automatic moves are undone.
+Tests: `dev/tests/logic.py` and `logicui.py` with a pretend Logic (`fakelogic.py`). Until someone has run it with the real Logic Pro, treat the fader scale, the names and the view button as unproven.
+
 Each blue slot opens a plug-in window (0.17). Their values are `x_...` commands (`FXS` in engine.h, for example `x_thr 9 -24`); a value of
 -999, or `fxauto CH 0..4` (EQ, comp, gate, de-esser, ring stop), goes back to the type's own setting. Empty means automatic, and then
 the sound must be exactly the standard's.

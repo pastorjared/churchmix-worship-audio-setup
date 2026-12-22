@@ -280,7 +280,7 @@ struct Spread {
 };
 
 struct ChanCtl {  // set from the UI
-  std::atomic<float> fx[X_COUNT], mLev{-120}, mThr{-120}, mGate{0}, mRing[4]; std::atomic<float> mUnd{0}; std::atomic<int> mSet{0}, mMiss{0};
+  std::atomic<float> fx[X_COUNT], mLev{-120}, mThr{-120}, mGate{0}, mRing[4]; std::atomic<float> mUnd{0}, mPlace{-120}; std::atomic<int> mSet{0}, mMiss{0};
   std::atomic<bool> frozen{false};  // by hand only because Auto mix was switched off: nobody has touched this fader since
   std::atomic<int> src{0}; std::atomic<bool> solo{false}, panAuto{true}; std::atomic<float> pan{0}, mGr{0}, mPan{0}; std::atomic<float> tw[T_COUNT]; std::atomic<int> dirty{0}, pair{-1};  // pair: the other half of a stereo source
   std::atomic<bool> deskMute{false}; std::atomic<float> gainStep{0};  // preamp change reported by the mixer, dB
@@ -296,7 +296,8 @@ struct Controls {
   ChanCtl ch[MAXCH]; BusCtl bus[B_COUNT]; std::atomic<float> vsnd[SD_COUNT], follow{100};
   void busHome() { for (int b = 0; b < B_COUNT; b++) { auto& u = bus[b]; u.fader = BUSES[b].home; for (auto& x : u.v) x = 0; u.v[BV_EXC] = BUSES[b].exc; u.v[BV_COMP] = BUSES[b].comp; u.len = BUSES[b].len; u.mute = false; u.dirty++; } for (int k = 0; k < SD_COUNT; k++) vsnd[k] = VOX_SENDS[k]; }
   std::atomic<bool> soloPhones{false}, compare{false}, lockSolo{false};  // soloPhones: solo is heard only on the listening device and can never reach the stream
-  std::atomic<bool> autoOn{true}, outMute{false}; std::atomic<int> sceneForce{-1}; std::atomic<int> relearn{0};
+  std::atomic<bool> autoOn{true}, outMute{false}, silent{false};  // silent: Logic makes the sound now
+  std::atomic<float> sent{0}, mDuck{0}, mSing{0}, mVid{0}; std::atomic<int> sceneForce{-1}; std::atomic<int> relearn{0};
   std::atomic<float> verb{0}, under{0}, band{0}, loud{-16}, match{70}, wide{100};
   std::atomic<float> mL{-120}, mR{-120}, lufs{-120}, limGr{0}; std::atomic<int> scene{S_IDLE};
   std::atomic<float> master{0};
@@ -492,6 +493,7 @@ struct Engine {
     bool leadOn = false; for (int i = 0; i < nch; i++) if (s[i].active && (s[i].role == R_LEAD || isSpeech(s[i].role))) leadOn = true;
     float margin = scene == S_ALTAR || scene == S_PREACH ? 11.f - c.under : -3.f - BAND_UP - c.band, short_ = margin - (under ? pow2db(leadShort) - pow2db(bandShort) : pow2db(leadShortN) - pow2db(bandShortN));
     if (automatic) duck = slew(duck, leadOn && scene != S_IDLE ? -clampf(short_, 0, (scene == S_ALTAR ? 9 : 3) + over) : 0, (under ? 1.5f : .5f) * dt, (under ? 10 : 2) * dt);
+    c.mDuck = duck; c.mSing = singDuck; c.mVid = vidDuck;
     { float now = bandShortN + leadShortN; if (scene == S_WORSHIP && music) songP = songP <= 0 ? now : songP + dt / 25 * (now - songP); crowdUp = slew(crowdUp, scene == S_WORSHIP && songP > 0 ? clampf((pow2db(songP) - pow2db(now) - 2) * .6f, 0, 3) : 0, 1.5f * dt, 4 * dt); }
     { // The backups never pass the leader. While a lead mic is being sung into, the other singers together stay LEAD_OVER below it, moment by moment.
       // When the leader rests they are free, so a backup can carry a line. Channels held by hand are left alone.
@@ -558,7 +560,7 @@ struct Engine {
         if (under && !isSpeech(r) && play && !t.bleed) { float b = t.autoDb + still - tm; if (t.baseAvgS < -100) t.baseAvgS = b; t.baseAvgS += dt / std::min(8.f, .5f + t.heardS) * (b - t.baseAvgS); t.heardS += dt; }
         if (!hand || cc.moved != t.movedSeen) { t.movedSeen = cc.moved; t.handT = 0; } else if (play) t.handT += dt; cc.mHand = t.handT; cc.mBaseS = t.heardS > 3 ? t.baseAvgS : -120;
         cc.mBase = t.heardT > 3 ? t.baseAvg : -120; cc.mHeard = t.idleT < 180 ? t.heardT : 0;
-        t.guard = isSinger(r) ? singDuck : r == R_VIDEO ? vidDuck : 0; t.und = (automatic ? hand ? std::min(t.sceneDb, 0.f) : t.sceneDb : 0) + t.bvG + t.guard; t.undL = t.und; float show = cc.manual ? cc.fader + 0.f : home + t.glide; t.faderDb = show + t.und; cc.mUnd = t.und; cc.mSet = t.locked ? 1 : 0;
+        t.guard = isSinger(r) ? singDuck : r == R_VIDEO ? vidDuck : 0; t.und = (automatic ? hand ? std::min(t.sceneDb, 0.f) : t.sceneDb : 0) + t.bvG + t.guard; t.undL = t.und; float show = cc.manual ? cc.fader + 0.f : home + t.glide; t.faderDb = show + t.und; cc.mUnd = t.und; cc.mPlace = t.trimDb + home; cc.mSet = t.locked ? 1 : 0;
         if (!cc.manual) cc.fader = clampf(show, -60, 12);  // the fader stays where it is set; what a speaker or the leader takes off is shown next to it
       }
       cc.mIn = t.inPk > 0 ? lin2db(t.inPk) : -120; t.inPk *= .93f; cc.mLev = lin2db(t.levPk); cc.mThr = t.dg ? lin2db(t.kThr) : -120; cc.mMiss = t.dg && t.miss >= 8 ? 1 : 0; t.levPk *= .93f; cc.mGate = t.gHand || t.dg ? lin2db(std::max(t.gG, 1e-4f)) : t.expDb; for (int q = 0; q < 4; q++) cc.mRing[q] = t.ring.n[q].depth < -1 ? t.ring.n[q].f : 0; cc.mActive = t.active && r != R_OFF; cc.mNotch = t.ring.active();
