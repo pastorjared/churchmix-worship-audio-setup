@@ -1,0 +1,201 @@
+CHURCHMIX 0.21 - FIRST REHEARSAL
+
+This is a test version. Do not put it on a live service yet.
+Your Logic setup is not changed. To go back, quit ChurchMix and open Logic as usual.
+
+HOW IT CONNECTS (same cables you use now)
+   X32  --USB-->  Mac mini (ChurchMix)  --USB-->  Scarlett  --two cables-->  ATEM Mini Pro, MIC 2
+   Your headphones stay in the Scarlett.
+
+INSTALL (once, before rehearsal, with internet)
+1. Unzip this folder on the Mac mini.
+2. Open the Terminal app. Type:  bash
+   then a space, then drag install.command from this folder onto the Terminal window. Press Return.
+   It asks which icon you want. Look at ICONS.png, type the number, press Return. Run it again any time to change it.
+3. If a window offers Apple's Command Line Tools, click Install, wait, then do step 2 again.
+4. ChurchMix opens in its own window. Later, open it from the Applications folder inside your home folder,
+   or right-click its Dock icon and choose Options > Keep in Dock.
+   Closing the window does not stop the mix. Quitting ChurchMix does.
+   If it opens in your web browser instead, it still works the same. Send me the message the installer showed.
+
+BRING IN YOUR X32 CHANNELS
+1. Quit Logic. Make sure you are not live. On the ATEM, press OFF for MIC 2. Turn the Scarlett's headphone knob down.
+   Leave the taped output knob on the Scarlett where it is.
+2. Setup opens by itself the first time. It should already show Input device: X-USB and Output device: Scarlett 2i2 USB,
+   the same two you use in Logic. If either is empty, check its USB cable, then choose it from the list.
+3. Press Start. If the Mac asks to use the microphone, click OK. If nothing moves, press Stop, then Start.
+4. Your Logic layout is already loaded, with each shared fader right after the channels it controls: the drums, then Drums, Drums 2,
+   Verb 2, Verb 3. Bass DI, EG, AG, Delay 3, Keys, Pads, Crowd, then Band. Choir, Mic 1 to 5, then Vocals, Verb 1, Slap Delay,
+   Delay 1, Vocals. P-Wireless, LAV 1, Baptismal MIC, then Extra. iMac, then Master Aux. Same names, inputs and sends as Logic.
+   Check a few by making a sound and watching which meter moves. These were guesses, so please check them:
+     Mic 1 = Lead vocal, Mic 2 to Mic 5 = Background vocal     (Mic 1 is the Keys Mic, your usual leader)
+   MOST IMPORTANT: on the mic of the person who is leading, click the channel, then "Make lead". It turns gold and says LEAD. ChurchMix keeps every
+   other singer under that mic. If someone else leads the next song, click "Make lead" on theirs. This is safe during a service.
+     Keys 1 = Piano, Pads = Keys / pads
+   "Load our Logic layout" in Setup puts all of this back.
+   If you used an older ChurchMix: your old settings are saved as "settings before 0.11.txt". Your devices are kept.
+5. Type the X32's IP address in Setup (on the X32: SETUP > network) and press Match inputs.
+   The X32's network cable and the Mac mini must be on the same network. ChurchMix then:
+     - checks which USB input each X32 channel arrives on. Your channel names here stay as they are
+     - follows the gain knobs
+     - mutes a channel on the stream when it is muted on the X32 (there is a checkbox for this; crowd mics are never muted)
+   It never changes anything on the X32. If the Mac asks to find devices on your local network, click Allow.
+Left and right channels (Keys L / Keys R) are joined by name. They move together and are panned wide.
+6. When it sounds right in the headphones, press ON for MIC 2 on the ATEM and watch the ATEM's audio meter.
+   If it is too loud or too quiet there, use the MIC 2 up and down buttons on the ATEM. Leave MIC 1 off, as it is now.
+There is no R button to press. Every channel is live once you press Start.
+
+COMING FROM LOGIC
+   Click a channel first. It lights up blue, and then its fader, knob and buttons work. M and S always work with one click.
+   Hold the fader cap and drag to move it. Hovering never moves anything.
+   Left and right (Keys 1L / Keys 1R, iMac L / iMac R ...) are linked: fader, M, S, Auto and tone move together.
+   Pan, sends, input and type stay separate for each side.
+   Fader, pan, M, S, input, Chan EQ, Comp, sends and Stereo Out are where you expect them.
+   Type (top of the strip)  = the starting sound, like a channel strip setting
+   Auto / Manual            = who has the fader. Drag it and it is yours (yellow). Double-click to give it back.
+   Click a channel's name or EQ to change its sound on the left.
+   Send buttons (Drums 2, Verb 1 ...) = blue is on. Click to switch. Set the amount in the panel on the left.
+   Bluish strips            = shared channels. See below.
+   Solo and mute change what the stream hears, the same as Logic. (See PRIVATE SOLO if you want it to be private.)
+
+VOCALS TOO LOUD, OR BAND TOO THIN?
+   Press Whole mix (top left) and move "Band fullness". Right = more band, left = more vocal. It only affects worship.
+   For one instrument, click its name and use "Louder / softer", or move its fader.
+
+CHAN EQ, COMP, GATE: OPEN THEM LIKE IN LOGIC
+Click a blue slot on any strip and its window opens. Drag a window by its title. Close it with the red dot or the Esc key.
+   Chan EQ     = drag the dots, or turn the knobs below. Scroll on a dot to make it wider or narrower.
+   Comp        = Threshold, Ratio, Attack, Release, with meters.
+   Gate        = on Auto it opens when that channel is used. Press "By hand" to set Threshold, Attack, Hold and Release yourself.
+   De-esser    = on singers. Ring stop = on speaking mics; it shows which tone it is cutting. Both windows also have the gate.
+   Shared strips have windows too: Reverb, Delay, Comp, Exciter, Match EQ, Loudness.
+Drag a knob up or down. Double-click a knob, or press "Back to automatic", to undo. The round button switches it off and on.
+Left and right pairs change together. Auto never touches these: what you set stays, and it is saved.
+
+SHARED CHANNELS (the bluish strips)
+One fader for a whole group. Auto never moves these, and never changes tone, reverb or sends. They are always yours.
+   Drums = all the drums. Drums 2 = a squeezed copy of snare and toms, for punch.
+   Vocals (Bus 7) = every singer. Click its name for all the vocal reverb and delay.
+   Verb 1 = singers, acoustic, keys. Verb 2 = snare and toms. Verb 3 = a short burst on Rack 2.
+   Verb 2 and Verb 3 are only heard when the drums play.
+   Too much reverb on the singers? Pull Verb 1 down. Too much on the drums? Pull Verb 2 down.
+   Slap Delay and Delay 1 start all the way down, as in your photo.
+   Band, Vocals (B 53) and Extra = the last three before the output. P-Wireless and LAV 1 are in Extra.
+Double-click a shared fader to put it back where it started.
+iMac L and iMac R are on their own. They do not go through Band or any shared channel. When someone speaks into P-Wireless, LAV 1 or
+the baptism mic, the iMac drops by itself within about a second, and comes back a few seconds after they stop. Muted means silent.
+The crowd mics use your Logic EQ and compressor settings, and fade down by themselves when nobody sings or claps.
+Still too noisy? Click Gate on Crowd 1L and turn Reduction up, or pull the crowd fader down.
+If someone speaks, the band and singers still drop under them, even with these faders pushed up. Drums 2, Band and the rest
+can still be muted by hand at any time.
+
+TEACH AUTO (it learns from your changes)
+1. In Rehearsal, while they play, drag a fader where you want it. It turns yellow. Leave it there a few seconds.
+2. Double-click it. Auto takes it back, and stays near where you put it. A message says what it learned.
+   Do it again another time and it adjusts again. It remembers after you close ChurchMix.
+Auto still reacts to each song and each gain change. It just aims for your balance instead of its own.
+What it learns while someone is speaking is kept apart from what it learns in the music.
+It does not learn: in Live, from a mute, from a quick touch, or from a fader pulled all the way down.
+It can never learn to put the band or singers over a speaker.
+To see or clear what it learned, press Whole mix, or click one channel and press Forget.
+
+SAVE AS IDEAL MIX (top right)
+Mix the whole band by hand at rehearsal, then press it, type a name, and press Save this mix. Auto learns the full balance at once and takes the faders back.
+If Auto mix is off when you press it, your faders stay where they are until you press Auto mix again.
+SAVED MIXES: press Mixes (beside it) to pick a starting spot, like "Sunday Full Band" or "Acoustic Night".
+   A saved mix keeps the balance Auto learned, EQ, Comp, Gate, pan, reverb and the shared faders. Auto still moves the faders from there.
+   It does not keep mutes, inputs, names or types. Saving under the same name replaces that mix, and it asks first.
+   Picking and saving are locked in Live. Pick your mix before the service starts.
+   Save while the band plays, or within about 3 minutes after. Mixes made in Practice are kept too.
+In Whole mix: "Go back to it" restores the mix you used last, "Undo" takes back the last save, "Forget all" starts over.
+"How closely Auto follows you" sets how strongly it applies what it learned.
+
+AT REHEARSAL
+1. Press Record. It saves every channel separately (about 17 GB an hour for 32 channels).
+2. Play a full song. Give it about 30 seconds to learn the levels. Then try someone speaking alone,
+   someone speaking over piano, and the baptism mic.
+
+MIX IT BY HAND, THEN SEND IT TO CLAUDE
+1. Press Record before the song starts.
+2. Mix with the faders. A fader you move turns yellow and stays yours. ChurchMix writes down every move.
+   Leave "Auto mix" on, so the faders you have not touched keep working.
+3. When you like what you hear, keep it that way for about a minute and a half, then press "Save this part" (beside Record).
+   It keeps the last 90 seconds: every channel that had sound, the finished mix, and your faders.
+   Press it as many times as you like. Each press makes a new folder.
+4. The folders are in Music > ChurchMix Recordings > Send to Claude. Drag the whole folder into Google Drive.
+   Do not upload the full recording. It is far too big.
+Best parts to save: a full song you like, someone speaking over the band, and prayer or altar time.
+To give every fader back at once, press "Auto mix" off, then on.
+
+LET CLAUDE HELP ON THIS MAC
+1. Install the Claude app for Mac (macOS 13 or newer, paid plan) from claude.ai/download. Sign in and click the Code tab.
+2. Choose Local, then Open folder, and pick this churchmix folder. Keep the folder somewhere it will stay, like Documents.
+3. Open ChurchMix and press Start. Then tell Claude what you hear, in plain words: "guitar is too loud", "undo that".
+   Claude cannot hear. It reads the meters and moves the controls. You are the ears.
+   This folder lets Claude use the ChurchMix controls without asking each time. It has to ask for anything else.
+4. At the end, say: "give me the handoff". Copy what it gives you into your other Claude chat.
+   It is also saved as HANDOFF.txt in this folder. Add the recordings from Save this part.
+
+REHEARSAL / LIVE SWITCH (top left)
+Rehearsal: Solo works, and the stream hears it, the same as Logic. This is how it starts.
+Live: every Solo is turned off and locked, so nobody can solo on the stream by accident.
+Live also locks: changing the input or output device, Load our Logic layout, Set types from names, Match inputs, Relearn,
+Practice and the ideal mix. Auto does not learn in Live.
+Faders, mutes, tone, moments, Record and Stop still work. If something breaks in a service, press Rehearsal to unlock it all.
+
+GO LIVE BY THE CLOCK (Setup, part 3)
+ChurchMix comes set to switch itself to Live every Sunday at 10:30 AM. Add or remove times there.
+It stays Live until someone presses Rehearsal. If ChurchMix is opened late, it still switches, up to 4 hours after the time.
+ChurchMix has to be open. The clock does not press Start: if it goes Live and is not running, it tells you at the top.
+If you switch back to Rehearsal during a service, it leaves you there until the next set time.
+Before a service: check that it says Live, then make sure MIC 2 is ON at the ATEM. ChurchMix remembers the switch when you reopen it.
+It does not start or stop the stream. It does not mute anything on the ATEM.
+
+PRIVATE SOLO (optional, off until you turn it on)
+The Scarlett 2i2's headphone jack always plays the same sound it sends to the ATEM, so it cannot do a private solo.
+The Mac mini has its own headphone jack, and that can.
+1. Plug headphones into the Mac mini itself. Leave the Scarlett cables as they are.
+2. In Setup, choose them under "Listening device". They may be called External Headphones.
+3. Press S on a channel. You hear only that channel there. The stream still hears the full mix.
+The "Phones" button at the top switches your headphones between the mix and the same channels with no processing.
+If those headphones come unplugged, the stream is not affected. To go back to the old way, set Listening device to Off.
+Try this at rehearsal first, with someone watching the stream.
+
+PRACTICE WITH A RECORDING (only when you are not live)
+Press Stop, open Setup, and choose a recording under "Practice with a recording". Mix it by hand as much as you like.
+"End practice" puts your live settings back exactly as they were. "Use this mix live" keeps the new faders and tone instead.
+Without a listening device, practice plays through the Scarlett, which also feeds the ATEM.
+
+NEW INSTRUMENTS
+Any channel with a type is mixed as soon as it hears sound. For something new, choose the Unused tab,
+or change a channel's name, type and input in Setup. If there is sound on a channel whose type is Off, ChurchMix tells you at the top of the window.
+
+WHEN SOMEONE CHANGES A GAIN ON THE X32
+With the X32 address filled in, ChurchMix sees the knob move and cancels it out, usually within a second. It also catches
+gains changed between rehearsal and Sunday. Setup shows "Following the X32 gain knobs" when this is working.
+Without it, ChurchMix works it out by ear. That takes longer, and a very large drop on a vocal can be missed.
+Tip: do not turn a gain up so far that the X32 clips. No program can clean up a clipped mic.
+
+A RINGING MIC
+ChurchMix finds the ringing tone, usually in 1 to 3 seconds, and cuts only that tone. Auto also stops lifting that mic for a minute.
+When someone speaks softly or backs off the mic, Auto helps a little and slowly. It no longer pushes the fader to the top. "Ring stop" turns yellow.
+It works on the Pastor, Host / speech and Baptism mic types. It cleans the stream, not the speakers in the room.
+
+IF IT DOES SOMETHING YOU DON'T LIKE
+- Press "Auto mix" (top). Every channel turns Manual at once and stays exactly where it is, so you can mix by hand. Press it again and
+  Auto takes over and learns from the faders you moved. While it is off, nothing drops by itself when someone speaks,
+  and it stays off after a restart, so turn it on again before you leave.
+- Or drag one fader, or press Worship, Preaching or Altar yourself.
+
+RECORDINGS: Music > ChurchMix Recordings, in your home folder.
+THE SOUND IT AIMS FOR
+Worship is steered toward 24 official song previews from UPPERROOM: the album "1350" and other songs credited to
+Brandon Meyer as mix engineer. He is UPPERROOM's audio director and a founder of AudioLink. From those: fuller lows, less boxiness,
+more sparkle, a band that sits up around the singers, and wide guitars, keys and pads. These are measurements of finished songs, not
+AudioLink's own settings.
+This is our gold standard. It is written down in MIXING STANDARD.md in this folder, and every new version is checked against it.
+Crowd mics come up when the band drops down, and step back when it is loud or someone speaks.
+"Match reference sound" (Whole mix) sets how strongly it steers the tone and width. 0 turns that part off.
+"Width of guitars, keys, pads" (Whole mix) starts at 100, as wide as those songs. Turn it down if a stream sounds too spread out.
+
+Uses miniaudio by David Reid (public domain / MIT-0).

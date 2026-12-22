@@ -1,0 +1,49 @@
+{
+ "about": "The numbers behind MIXING STANDARD.md. Do not change these to make a check pass.",
+ "bands_hz": [
+  90,
+  180,
+  350,
+  700,
+  1400,
+  2800,
+  5600,
+  10500
+ ],
+ "tone_db": [
+  -7.1,
+  -7.0,
+  -7.2,
+  -7.6,
+  -9.8,
+  -11.5,
+  -15.6,
+  -19.6
+ ],
+ "tone_tolerance": 1.0,
+ "width_range": [
+  -6.0,
+  -4.5
+ ],
+ "lead_over_backups": 5.0,
+ "backups_louder_percent": 3.0,
+ "speech_min": 7.0,
+ "internal": {
+  "singers against the band": [
+   -5.2,
+   -3.2
+  ],
+  "drums against the band": [
+   -5.4,
+   -3.0
+  ],
+  "bass against the band": [
+   -7.2,
+   -5.0
+  ],
+  "guitars, keys and pads against the band": [
+   -6.0,
+   -3.0
+  ]
+ }
+}

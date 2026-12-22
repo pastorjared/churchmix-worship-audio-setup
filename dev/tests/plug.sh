@@ -1,0 +1,1 @@
+W="$(cd "$(dirname "$0")" && pwd)"; cd $W; unshare -n python3 lo.py "rm -rf /tmp/hpl; mkdir /tmp/hpl; (HOME=/tmp/hpl CHURCHMIX_FAKE=$W/band.f32 timeout 80 /tmp/churchmix &); sleep 1.5; timeout 75 node plug.js $W; curl -s -H 'X-ChurchMix: 1' -d '' 127.0.0.1:8032/quit"

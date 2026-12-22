@@ -1,0 +1,19 @@
+# recordings and test audio stay private
+*.wav
+*.f32
+*.mp3
+*.m4a
+# made while working
+dev/out/
+dev/tests/log/
+ChurchMix*.zip
+HANDOFF.txt
+tools/changes.jsonl
+__pycache__/
+*.o
+.DS_Store
+# never save secrets
+.env
+.env.*
+*.pem
+*.key

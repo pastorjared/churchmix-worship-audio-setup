@@ -1,0 +1,6 @@
+W="$(cd "$(dirname "$0")" && pwd)"; rm -rf /tmp/hm $W/mt; mkdir -p /tmp/hm; cp -r ../.. $W/mt; cd $W/mt
+M(){ echo "\$ $*"; python3 tools/mix.py "$@" 2>&1 | head -${N:-3} | cut -c1-210; }
+M status; (HOME=/tmp/hm CHURCHMIX_FAKE=$W/fake.f32 timeout 70 /tmp/churchmix &) ; sleep 2
+for c in 'in 0 NULL Capture Device' 'out 0 NULL Playback Device'; do curl -s -H 'X-ChurchMix: 1' -d "$c" 127.0.0.1:8032/cmd >/dev/null; done; curl -s -H 'X-ChurchMix: 1' -d '' 127.0.0.1:8032/start; sleep 4
+N=8 M status; N=30 M listen 3; M louder "EG 1L" -1.5; M louder 5 -1; M undo; M tone snare pres 2; M bus drums -8; M undo; M bus nope 1; M send "all vocals" verb1 -14; M undo; M send snare verb2 -6; M undo; M bustone verb1 len 60; M undo; M bustone band exc 3; M undo; M ideal save; M ideal undo; M forget "EG 1L"; M undo; M whole band 1.5; M fader Bass -12; M auto Bass; M undo; M mute "Keys 1L"; M undo; M type 5 acoustic; M undo; M pan 5 -.4; M scene altar; M scene auto; M solo "EG 1L"; M louder keys 1; M whole band 99; M louder "EG 1L" nan; M mute 99; M record on; sleep 5; M save; M record off; M note "Pastor liked it; band a bit lower"
+echo "// test" >> src/engine.h; N=70 M handoff; M undo; curl -s -H 'X-ChurchMix: 1' -d '' 127.0.0.1:8032/quit; ls -a
