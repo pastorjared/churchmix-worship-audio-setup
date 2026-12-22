@@ -79,7 +79,7 @@ def main():
 
     def power(q, kinds):
         return sum(10 ** (q[col['out%d' % (i + 1)]] / 10) for i in roles if role[i] in kinds and 'out%d' % (i + 1) in col)
-    SING, DRUM, BASS, REST, TALK = (1, 2, 3), (7, 8, 9, 10), (11,), (12, 13, 14, 15, 16, 18), (4, 5, 6)
+    SING, DRUM, BASS, REST, TALK = (1, 2, 3), (7, 8, 9, 10, 20, 21), (11,), (12, 13, 14, 15, 16, 18), (4, 5, 6, 22)
 
     song = [q for q in rows if q[0] > 20 and q[col['scene']] == 1]
     if len(song) > 100:

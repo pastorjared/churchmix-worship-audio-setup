@@ -64,7 +64,7 @@ What is measured comes from the tables. The rest is how ChurchMix is set up to g
    (A backing mic moved by hand is left where it was put.) The lead is the mic marked LEAD, so the church has to mark the right one.
 3. When a mic rings, the ring itself is cut. Auto also takes back what it had added and does not lift that mic again for a minute.
    Someone who speaks softly, or backs off the mic, is lifted about 3 dB at most, slowly. (`SPEECH_RIDE`)
-4. Auto reacts to every song and every gain change, but always aims for this standard.
+4. Auto finds each level, then leaves it alone. It follows gain changes on the X32, and always aims for this standard.
 5. The church's own choices win. What people set by hand, teach Auto or save as an ideal mix sits on top of this standard.
    It does not rewrite it.
 6. The X32 is only read, never changed.
@@ -118,3 +118,10 @@ Only the topic lists have been read, not what is said. Add anything useful here,
   - Verb 1 at -39, Verb 2 at -17.5, Verb 3 at -17, set by ear by the church. Before: -18, -12, -9.
 - 22 December 2026: too much background noise in the crowd mics. They now use the EQ and compression from the church's own Logic
   crowd channel, sit 4 dB lower, and fade down 14 dB when nobody sings or claps. Built into ChurchMix 0.17.
+- 22 December 2026: the church asked for two things, both in ChurchMix 0.22. The targets did not change.
+  - Every channel must match its current Logic template, "Eastern MASTER MIX", exactly. Low cut, EQ, compressor, gate, input and pan of all 30
+    channels were compared with the template by a program and are the same (only the iMac pans differ, on request). Where "How each part is
+    mixed" above says something else about EQ or compression, the template wins. SubBass, exciters, reverbs and Match EQ are ChurchMix's own versions.
+  - Set and leave. A level is found once, then stays. Quiet playing, pauses and speaking no longer move the faders. Rule 4 reworded.
+  - Checked on four recordings, with the drum mics raised 4 to 10 dB to the level the church's live meters show. All balance rows are inside the
+    limits. On one of them the tone at 180 Hz sits right on its limit and 2800 Hz is 0.1 dB outside it.

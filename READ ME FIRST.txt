@@ -1,4 +1,4 @@
-CHURCHMIX 0.21 - FIRST REHEARSAL
+CHURCHMIX 0.22 - FIRST REHEARSAL
 
 This is a test version. Do not put it on a live service yet.
 Your Logic setup is not changed. To go back, quit ChurchMix and open Logic as usual.
@@ -24,9 +24,10 @@ BRING IN YOUR X32 CHANNELS
 2. Setup opens by itself the first time. It should already show Input device: X-USB and Output device: Scarlett 2i2 USB,
    the same two you use in Logic. If either is empty, check its USB cable, then choose it from the list.
 3. Press Start. If the Mac asks to use the microphone, click OK. If nothing moves, press Stop, then Start.
-4. Your Logic layout is already loaded, with each shared fader right after the channels it controls: the drums, then Drums, Drums 2,
-   Verb 2, Verb 3. Bass DI, EG, AG, Delay 3, Keys, Pads, Crowd, then Band. Choir, Mic 1 to 5, then Vocals, Verb 1, Slap Delay,
-   Delay 1, Vocals. P-Wireless, LAV 1, Baptismal MIC, then Extra. iMac, then Master Aux. Same names, inputs and sends as Logic.
+4. Your Logic layout is already loaded, in the same order as your Eastern MASTER MIX template: drums, Drums, Drums 2, Bass DI, EG, AG,
+   Keys, Pads, iMac, Choir, Mic 1 to 5, Vocals, P-Wireless, LAV 1, Baptismal MIC, Crowd, the verbs and delays, then Band, Vocals, Extra
+   and Master Aux. Same names, inputs, pans and sends as Logic. The EQ, Comp and Gate of every channel are the template's own numbers.
+   Rack 2 starts with its fader all the way down, because it is all the way down in the template. If you use that drum, pull it up.
    Check a few by making a sound and watching which meter moves. These were guesses, so please check them:
      Mic 1 = Lead vocal, Mic 2 to Mic 5 = Background vocal     (Mic 1 is the Keys Mic, your usual leader)
    MOST IMPORTANT: on the mic of the person who is leading, click the channel, then "Make lead". It turns gold and says LEAD. ChurchMix keeps every
@@ -66,7 +67,11 @@ CHAN EQ, COMP, GATE: OPEN THEM LIKE IN LOGIC
 Click a blue slot on any strip and its window opens. Drag a window by its title. Close it with the red dot or the Esc key.
    Chan EQ     = drag the dots, or turn the knobs below. Scroll on a dot to make it wider or narrower.
    Comp        = Threshold, Ratio, Attack, Release, with meters.
-   Gate        = on Auto it opens when that channel is used. Press "By hand" to set Threshold, Attack, Hold and Release yourself.
+   Gate        = Kick, Snare, Rack and Floor have your template's gates: closed until the drum is hit, so people talking near the drums
+                 are not heard through them. Press "By hand" to set Threshold, Attack, Hold and Release yourself.
+                 If the Gate button turns yellow and says "Too soft", that drum is being hit but not hard enough to open its gate.
+                 Turn that mic up a little on the X32, or lower the threshold in the Gate window.
+                 The overheads and hi hat have no gate, the same as in Logic, so they can still hear a loud voice near the drums.
    De-esser    = on singers. Ring stop = on speaking mics; it shows which tone it is cutting. Both windows also have the gate.
    Shared strips have windows too: Reverb, Delay, Comp, Exciter, Match EQ, Loudness.
 Drag a knob up or down. Double-click a knob, or press "Back to automatic", to undo. The round button switches it off and on.
@@ -89,11 +94,19 @@ Still too noisy? Click Gate on Crowd 1L and turn Reduction up, or pull the crowd
 If someone speaks, the band and singers still drop under them, even with these faders pushed up. Drums 2, Band and the rest
 can still be muted by hand at any time.
 
+SET AND LEAVE
+When someone starts to play, ChurchMix takes about 10 to 20 seconds to find that channel's level. Then it leaves that fader alone.
+   A quiet verse, a break, or worship stopping does not move it. So a piano that comes back in behind the preacher is where it was.
+   Only a level that stays clearly wrong for a good while is corrected, and slowly. Singers may move a little more than the band.
+   When someone speaks, the band and singers step back together, but their faders do not move. "Auto -9" on a strip means it is
+   stepping back 9 dB right now. It comes back by itself when they stop.
+   To let it find every level again (new band, new day), press "Relearn mic levels" in Setup.
+
 TEACH AUTO (it learns from your changes)
 1. In Rehearsal, while they play, drag a fader where you want it. It turns yellow. Leave it there a few seconds.
 2. Double-click it. Auto takes it back, and stays near where you put it. A message says what it learned.
    Do it again another time and it adjusts again. It remembers after you close ChurchMix.
-Auto still reacts to each song and each gain change. It just aims for your balance instead of its own.
+Auto still follows the X32 gain knobs. It just aims for your balance instead of its own.
 What it learns while someone is speaking is kept apart from what it learns in the music.
 It does not learn: in Live, from a mute, from a quick touch, or from a fader pulled all the way down.
 It can never learn to put the band or singers over a speaker.

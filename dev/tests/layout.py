@@ -1,5 +1,5 @@
 import subprocess,os,time,json,shutil,urllib.request,sys
-W='.';H='/tmp/hlay';ok=lambda n,c,x='':print('PASS' if c else 'FAIL',n,'' if c else x)
+W='/tmp/claude-0/s/489986055379/scratchpad';H='/tmp/hlay';ok=lambda n,c,x='':print('PASS' if c else 'FAIL',n,'' if c else x)
 get=lambda p:json.load(urllib.request.urlopen('http://127.0.0.1:8032'+p))
 def post(p,b=''): return urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8032'+p,b.encode(),{'X-ChurchMix':'1'})).read().decode()
 def go(b='/tmp/churchmix'):
@@ -10,7 +10,7 @@ def go(b='/tmp/churchmix'):
         except Exception: pass
 def end(a): post('/quit');a.wait(8);time.sleep(.4)
 # read off the two photos, left to right: name, input, pan, sends lit
-PH='''Kick In|9|0|;Snare Up G|10|0|D2 V2;Rack|11|0|D2 V2;Rack 2|12|-1|D2 V3;Floor|13|0|D2 V2;Hi Hat|14|0|;OH L|15|-64|;OH R|16|63|;*Drums|Bus 3|-5.8;*Drums 2|Bus 5|-16;*Verb 2|B 17|-17.5;*Verb 3|B 13|-17;Bass DI|6|0|;EG 1L|3|-64|;EG 1R|4|63|;AG 1|5|-20|V1;*Delay 3|B 23|-13.2;Keys 1L|1|-64|V1;Keys 1R|2|63|;Pads L|7|0|;Pads R|8|0|;Crowd 1L|31|-64|;Crowd 1R|32|63|;*Band|B 51|0;Choir Mic L|23|0|;Choir Mic R|24|0|;Mic 1|18|0|;Mic 2|19|0|;Mic 3|20|0|;Mic 4|21|0|;Mic 5|22|0|;*Vocals|Bus 7|-7.6;*Verb 1|B 15|-39;*Slap Delay|B 21|-60;*Delay 1|B 19|-60;*Vocals|B 53|-3.5;P-Wireless|26|0|;LAV 1|27|0|;Baptismal MIC|25|2|;*Extra|B 55|-6.9;iMac L|17|-64|;iMac R|17|63|;*Master Aux|B 41|0'''.split(';')
+PH='''Kick In|9|0|;Snare Up G|10|0|D2 V2;Rack|11|0|D2 V2;Rack 2|12|-1|D2 V3;Floor|13|0|D2 V2;Hi Hat|14|0|;OH L|15|-64|;OH R|16|63|;*Drums|Bus 3|-5.8;*Drums 2|Bus 5|-16;Bass DI|6|0|;EG 1L|3|-64|;EG 1R|4|63|;AG 1|5|-20|V1;Keys 1L|1|-64|V1;Keys 1R|2|63|;Pads L|7|0|;Pads R|8|0|;iMac L|17|-64|;iMac R|17|63|;Choir Mic L|23|0|;Choir Mic R|24|0|;Mic 1|18|0|;Mic 2|19|0|;Mic 3|20|0|;Mic 4|21|0|;Mic 5|22|0|;*Vocals|Bus 7|-7.6;P-Wireless|26|0|;LAV 1|27|0|;Baptismal MIC|25|2|;Crowd 1L|31|-64|;Crowd 1R|32|63|;*Verb 1|B 15|-39;*Verb 2|B 17|-17.5;*Verb 3|B 13|-17;*Slap Delay|B 21|-60;*Delay 1|B 19|-60;*Delay 3|B 23|-13.2;*Band|B 51|0;*Vocals|B 53|-3.5;*Extra|B 55|-6.9;*Master Aux|B 41|0'''.split(';')
 S=['D2','V1','V2','V3','SL','D1','D3']
 def check(t):
     d,s=get('/devices'),get('/state');L=[x for x in d['layout'].split() if x not in('28','29')];bad=[]

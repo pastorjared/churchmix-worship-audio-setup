@@ -52,9 +52,9 @@ enum Fx { X_EQ, X_LSF, X_F1, X_G1, X_Q1, X_F2, X_G2, X_Q2, X_F3, X_G3, X_Q3, X_H
 static const float FX_AUTO = -999;
 struct FxDef { const char* key; float lo, hi; };
 static const FxDef FXS[X_COUNT] = {{"x_eq", 0, 1}, {"x_lsf", 30, 500}, {"x_f1", 20, 18000}, {"x_g1", -18, 18}, {"x_q1", .1f, 10}, {"x_f2", 20, 18000}, {"x_g2", -18, 18}, {"x_q2", .1f, 10},
-  {"x_f3", 20, 18000}, {"x_g3", -18, 18}, {"x_q3", .1f, 10}, {"x_hsf", 1500, 16000}, {"x_hsg", -18, 18}, {"x_cp", 0, 1}, {"x_thr", -60, 0}, {"x_rat", 1, 20}, {"x_att", .5f, 200}, {"x_rel", 10, 1000},
-  {"x_gt", 0, 1}, {"x_gred", 0, 80}, {"x_gthr", -70, 0}, {"x_gatt", .1f, 50}, {"x_ghold", 5, 1000}, {"x_grel", 10, 2000}, {"x_ds", 0, 1}, {"x_dthr", -50, -10}, {"x_drng", 0, 20}, {"x_rs", 0, 1}};
-enum Role { R_OFF, R_LEAD, R_BGV, R_CHOIR, R_PASTOR, R_SPEECH, R_BAPTISM, R_KICK, R_SNARE, R_TOM, R_OH, R_BASS, R_EGTR, R_AGTR, R_PIANO, R_KEYS, R_TRACKS, R_ROOM, R_OTHER, R_VIDEO, R_COUNT };
+  {"x_f3", 20, 18000}, {"x_g3", -18, 18}, {"x_q3", .1f, 10}, {"x_hsf", 1500, 16000}, {"x_hsg", -18, 18}, {"x_cp", 0, 1}, {"x_thr", -60, 0}, {"x_rat", 1, 30}, {"x_att", .5f, 200}, {"x_rel", 10, 1000},
+  {"x_gt", 0, 1}, {"x_gred", 0, 100}, {"x_gthr", -70, 0}, {"x_gatt", .1f, 50}, {"x_ghold", 5, 1000}, {"x_grel", 10, 2000}, {"x_ds", 0, 1}, {"x_dthr", -50, -10}, {"x_drng", 0, 20}, {"x_rs", 0, 1}};
+enum Role { R_OFF, R_LEAD, R_BGV, R_CHOIR, R_PASTOR, R_SPEECH, R_BAPTISM, R_KICK, R_SNARE, R_TOM, R_OH, R_BASS, R_EGTR, R_AGTR, R_PIANO, R_KEYS, R_TRACKS, R_ROOM, R_OTHER, R_VIDEO, R_HAT, R_FLOOR, R_LAV, R_COUNT };
 enum Group { G_LEAD, G_VOX, G_SPEECH, G_DRUMS, G_BASS, G_GTR, G_KEYS, G_ETC, G_COUNT };
 enum Scene { S_IDLE, S_WORSHIP, S_PREACH, S_ALTAR, S_COUNT };
 
@@ -65,7 +65,7 @@ struct BusDef { const char *key, *name, *in; float home, zero, len, exc, comp; }
 static const BusDef BUSES[B_COUNT] = {
   {"drums", "Drums", "Bus 3", -5.8f, -5.8f, 0, 0, 2}, {"drums2", "Drums 2", "Bus 5", -16, -16, 0, 0}, {"vox", "Vocals", "Bus 7", -7.6f, -7.6f, 0, 0, 2},
   {"verb1", "Verb 1", "B 15", -39, -18, 100, 0}, {"verb2", "Verb 2", "B 17", -17.5f, -12, 100, 0}, {"verb3", "Verb 3", "B 13", -17, -9, 100, 0},
-  {"slap", "Slap Delay", "B 21", -60, -12, 110, 0}, {"delay1", "Delay 1", "B 19", -60, -12, 455, 0}, {"delay3", "Delay 3", "B 23", -13.2f, -13.2f, 341, 0},
+  {"slap", "Slap Delay", "B 21", -60, -12, 129, 0}, {"delay1", "Delay 1", "B 19", -60, -12, 422, 0}, {"delay3", "Delay 3", "B 23", -13.2f, -13.2f, 316, 0},
   {"band", "Band", "B 51", 0, 0, 0, 2}, {"vocals", "Vocals", "B 53", -3.5f, -3.5f, 0, 2, 2}, {"extra", "Extra", "B 55", -6.9f, -6.9f, 0, 1, 2}, {"master", "Master Aux", "B 41", 0, 0, 0, 0}};
 static const float SEND_ON[SD_COUNT] = {0, -14, -9, -8, -10, -10, -12};  // level a send starts at when switched on
 static const float VOX_SENDS[SD_COUNT] = {-60, -10, -60, -60, -10, -10, -60};  // Vocals feeds Verb 1, Delay 1 and Slap Delay
@@ -79,31 +79,46 @@ struct RoleDef {
   float hall, room;          // reverb sends (dB)
   float width;               // spread for several of the same thing
 };
-// Starting points, not gospel: tune these from recordings of the actual church.
+// Low cut, EQ and compressor of every type are the church's own, read out of its Logic template (0.22). Logic narrows an EQ dip the harder it
+// cuts; lq() turns the Q shown in Logic into the real one (fitted to the EQ pictures in the template). Compressor thresholds are
+// Logic's own numbers, at the mic: control() moves them along with the level ChurchMix adds in front, so they always mean the same thing.
+static constexpr float lq(float q, float g) { return q * (1 + .3f * g); }
 static const RoleDef ROLES[R_COUNT] = {
   {"Off",              G_ETC,   20, 0,0,1, 0,0,1, 0,0,1, 0,0, 0,1,10,100, 0, -120, -120,-120, 0},
-  {"Lead vocal",       G_LEAD, 100, 280,-3,1.1f, 850,-1.5f,1.4f, 3500,2.5f,.9f, 10000,2.5f, -23,3.5f,6,110, 14, -18.5f, -11,-26, 0},
-  {"Background vocal", G_VOX,  130, 300,-3.5f,1, 900,-1.5f,1.3f, 4000,1.5f,.9f, 10000,2.5f, -24,4,5,120, 16, -26, -8.5f,-26, .6f},
-  {"Choir",            G_VOX,  140, 350,-3,.9f, 1200,-1,1, 4500,1.5f,.8f, 9000,2, -20,2,20,250, 10, -25, -8.5f,-120, .8f},
-  {"Pastor",           G_SPEECH,90, 250,-3,1, 700,-1.5f,1.3f, 3500,2.5f,.9f, 9000,1.5f, -24,3.5f,5,130, 12, -20, -120,-120, 0},
-  {"Host / speech",    G_SPEECH,100,250,-3,1, 700,-1.5f,1.3f, 3500,2.5f,.9f, 9000,1.5f, -24,3.5f,5,130, 16, -20, -120,-120, 0},
-  {"Baptism mic",      G_SPEECH,140,300,-4,.9f, 1000,-2,1.2f, 3200,2,1, 9000,0, -24,4,5,140, 20, -20, -120,-120, 0},
-  {"Kick",             G_DRUMS, 32, 62,3.5f,1.1f, 350,-6,1, 3800,4,1.2f, 9000,0, -16,3.5f,15,90, 10, -25.5f, -120,-120, 0},
-  {"Snare",            G_DRUMS, 85, 190,2.5f,1.2f, 550,-3,1.3f, 4500,3,1, 9000,2, -16,3.5f,10,110, 8, -25.5f, -20,-9, 0},
-  {"Tom",              G_DRUMS, 55, 110,3,1.1f, 420,-6,1, 4500,3.5f,1.1f, 9000,0, -15,3,15,140, 18, -28, -28,-11, .5f},
-  {"Overhead/cymbals", G_DRUMS,220, 400,-3,1, 1000,-1,1, 3500,-1.5f,1.2f, 11000,2, -14,2,20,200, 3, -31, -120,-16, .9f},
-  {"Bass",             G_BASS,  35, 80,2,1, 260,-3,1.1f, 900,1.5f,1.1f, 6000,-2, -23,4,15,160, 4, -23.2f, -120,-120, 0},
-  {"Electric guitar",  G_GTR,   95, 320,-2.5f,1, 2200,1,.9f, 4500,.5f,1, 9000,-1, -18,2,20,180, 5, -27.5f, -12,-17, .65f},
-  {"Acoustic guitar",  G_GTR,  120, 220,-4,1, 800,-1.5f,1.2f, 5000,1.5f,.9f, 10000,2, -21,3,12,150, 6, -27.5f, -18,-24, .45f},
-  {"Piano",            G_KEYS,  60, 300,-3.5f,.9f, 900,-1,1, 3000,-1,1, 9000,1.5f, -19,2.2f,20,220, 4, -26, -15,-120, .5f},
-  {"Keys / pads",      G_KEYS,  80, 350,-3,.9f, 1000,0,1, 3000,-1.5f,.9f, 9000,0, -18,2,25,250, 3, -28, -14,-120, .8f},
-  {"Tracks",           G_ETC,   35, 300,-1.5f,1, 1000,0,1, 3000,-1,1, 9000,0, -16,2,20,200, 3, -28, -120,-120, .9f},
-  {"Room / crowd mic", G_ETC,  220, 206,-10.5f,.14f, 1320,-4.5f,.64f, 4400,-6,.54f, 9000,0, -30,2,50,350, 14, -36, -120,-120, 1},
-  {"Other instrument",            G_ETC,   80, 300,-2,1, 1000,0,1, 3000,0,1, 9000,0, -20,2.5f,12,150, 8, -30, -22,-120, 0},
-  {"Video / computer",  G_ETC,   30, 300,0,1, 1000,0,1, 3000,0,1, 9000,0, -18,2,20,200, 3, -29, -120,-120, 0},
+  {"Lead vocal",       G_LEAD, 226, 400,-10,lq(.18f,10), 900,0,1, 3000,-6.5f,lq(.79f,6.5f), 10000,0, -35,2.1f,15,51, 14, -18.1f, -11,-26, 0},
+  {"Background vocal", G_VOX,  226, 400,-10,lq(.18f,10), 900,-1,lq(.3f,1), 3000,-6.5f,lq(.79f,6.5f), 7500,1, -35,2.1f,15,51, 16, -25.5f, -8.5f,-26, .6f},
+  {"Choir",            G_VOX,  226, 400,-10,lq(.18f,10), 900,0,1, 3000,-6.5f,lq(.79f,6.5f), 9000,0, -35,2.1f,15,51, 10, -24.6f, -8.5f,-120, .8f},
+  {"Pastor",           G_SPEECH, 198, 400,-9.5f,lq(.31f,9.5f), 1000,0,1, 3100,-2.5f,lq(.64f,2.5f), 9000,0, -20.5f, 25, 5, 10, 12, -20, -120,-120, 0},
+  {"Host / speech",    G_SPEECH,230, 400,-9.5f,lq(.31f,9.5f), 1000,0,1, 3100,-2.5f,lq(.64f,2.5f), 9000,0, -40, 5, 15, 150, 16, -20, -120,-120, 0},
+  {"Baptism mic",      G_SPEECH, 120,300, 0,.9f, 1000, 0,1.2f, 3200, 0,1, 9000,0, -20, 2.1f, 15, 51, 20, -20, -120,-120, 0},
+  {"Kick",             G_DRUMS, 20, 386,-22,lq(.14f,22), 4560,-6,lq(.35f,6), 9900,4,lq(.35f,4), 9000,0, -15,5,15,460, 80, -24.5f, -120,-120, 0},
+  {"Snare",            G_DRUMS, 83, 126,3,lq(.6f,3), 406,-13.5f,lq(.14f,13.5f), 8900,9,lq(.35f,9), 9000,0, -6.5f,5,3,350, 80, -24.4f, -20,-9, 0},
+  {"Tom",              G_DRUMS, 70, 510,-15,lq(.14f,15), 1220,0,1, 4960,-4.5f,lq(.71f,4.5f), 9000,0, -12.5f,4.1f,14,260, 80, -27, -28,-11, .5f},
+  {"Overhead/cymbals", G_DRUMS,120, 476,-3.5f,lq(.71f,3.5f), 1000,0,1, 3700,-5,lq(.48f,5), 11000,0, -25,8,15,150, 3, -29.6f, -120,-16, .9f},
+  {"Bass",             G_BASS,  20, 260,0,1, 750,-3,lq(.41f,3), 2460,-2,lq(.3f,2), 6000,0, -24.5f,4.8f,10,460, 0, -24.4f, -120,-120, 0},
+  {"Electric guitar",  G_GTR, 120, 510,-3,lq(.88f,3), 860,-4.5f,lq(.33f,4.5f), 2160,-6.5f,lq(.41f,6.5f), 9000,0, -26,4.1f,20,5, 0, -27.5f, -12,-17, .65f},
+  {"Acoustic guitar",  G_GTR, 132, 340,-5.5f,lq(.88f,5.5f), 770,-7,lq(.6f,7), 5000,0,1, 10000,0, -34,4.8f,10,460, 0, -27.5f, -18,-24, .45f},
+  {"Piano",            G_KEYS, 120, 380,-4.5f,lq(.48f,4.5f), 900,0,1, 2000,-7,lq(1.1f,7), 9000,0, -35,2.1f,3.5f,100, 0, -26, -15,-120, .5f},
+  {"Keys / pads",      G_KEYS, 120, 380,-4.5f,lq(.48f,4.5f), 1000,0,1, 4160,-3.5f,lq(1.1f,3.5f), 9000,0, -37,2.1f,98,180, 0, -28, -14,-120, .8f},
+  {"Tracks",           G_ETC,   35, 300,-1.5f,1, 1000,0,1, 3000,-1,1, 9000,0, -20,2,20,200, 0, -28, -120,-120, .9f},
+  {"Room / crowd mic", G_ETC, 300, 206,-10.5f,lq(.14f,10.5f), 1320,-4.5f,lq(.64f,4.5f), 4400,-6,lq(.54f,6), 9000,0, -30.5f,2.1f,50,460, 14, -36, -120,-120, 1},
+  {"Other instrument",            G_ETC,  115, 300,0,1, 1000,0,1, 3000,0,1, 9000,0, -20,2.1f,15,51, 0, -30, -22,-120, 0},
+  {"Video / computer",  G_ETC, 20, 300,0,1, 1000,0,1, 3000,0,1, 9000,0, -20, 2.1f, 15, 51, 3, -29, -120,-120, 0},
+  {"Hi-hat",           G_DRUMS,580, 840,-8.5f,lq(.35f,8.5f), 1000,0,1, 3700,-6,lq(.48f,6), 11000,0, -18,4.1f,8,260, 3, -29.6f, -120,-60, 0},
+  {"Floor tom",        G_DRUMS, 51, 510,-16,lq(.14f,16), 1220,-2,lq(.71f,2), 4960,-4.5f,lq(.71f,4.5f), 9000,0, -12.5f,4.1f,14,260, 80, -26.6f, -28,-11, .5f},
+  {"Pastor lapel mic",           G_SPEECH,230, 400,-9.5f,lq(.31f,9.5f), 1000,0,1, 3100,-2.5f,lq(.64f,2.5f), 9000,0, -40, 5, 15, 150, 12, -20, -120,-120, 0},
 };
+// The rest of the template's channel settings. lo2: the low cut is a gentle one. hc: high cut in Hz, hc2: a gentle one. sub: stands in for the SubBass plug-in on the kick, dB at 62 Hz
+struct Shape { bool lo2; float hc; bool hc2; float sub; };
+inline Shape shapeOf(int r) { switch (r) { case R_KICK: return {false, 0, false, 3.5f}; case R_BASS: return {false, 3360, false, 0}; case R_EGTR: return {true, 6500, false, 0}; case R_AGTR: return {true, 9900, true, 0};
+  case R_PIANO: case R_KEYS: case R_OTHER: case R_ROOM: case R_PASTOR: case R_SPEECH: case R_LAV: case R_BAPTISM: case R_VIDEO: return {true, 0, false, 0}; default: return {false, 0, false, 0}; } }
+// The drum gates of the template. They listen to the raw mic, and only to the part of the sound between lo and hi, so a voice or a cymbal does not open them.
+struct DrumGate { float thr, lo, hi, hold, rel; };
+inline DrumGate gateOf(int r) { switch (r) { case R_KICK: return {-22, 20, 440, 50, 109}; case R_SNARE: return {-30, 120, 1000, 40, 99}; case R_TOM: return {-14, 95, 1400, 200, 234}; case R_FLOOR: return {-16, 95, 1400, 200, 234}; default: return {0, 0, 0, 100, 150}; } }
+inline int kin(int r) { return r == R_FLOOR ? R_TOM : r == R_HAT ? R_OH : r; }  // counted together
 // Which shared effects a new channel of this type feeds. Same pattern as the template.
 inline float sendFor(int r, int k) {
+  r = r == R_FLOOR ? R_TOM : r;
   if (k == SD_D2) return r == R_SNARE || r == R_TOM ? 0 : -60;
   if (k == SD_V2) return r == R_SNARE ? -9 : r == R_TOM ? -11 : -60;
   if (k == SD_V1) return r == R_AGTR || r == R_PIANO ? -14 : r == R_OTHER ? -20 : -60;
@@ -111,12 +126,14 @@ inline float sendFor(int r, int k) {
 }
 // Fixed gain after the compressor, so that in a normal service Auto's faders sit where the church's own Logic faders sit (photos of 21 December):
 // kick 0, lead -4, bass -10, pastor 0. It never changes on its own, so what is left above a fader is real headroom.
-static const float MAKEUP[R_COUNT] = {0, 11.5f, 6, 6, 9, 9, 9, 2, 14, 0, 0, 14, 8, 6, 8, 5, 6, 0, 4, 0};
+static const float MAKEUP[R_COUNT] = {0, 18.4f, 10.8f, 9.7f, 10.5f, 15, 9, 2.5f, 17.4f, 6.2f, 3.9f, 9.3f, 9.3f, 9, 14.5f, 7, 6, -3, 5, 0, 3.9f, 7.7f, 15};
 static const float AUTO_TOP = 2;      // Auto never pushes a fader higher than this
 static const float SPEECH_RIDE = 3;   // dB Auto lifts a speaker who gets softer. More would bring up the room and make the mic ring
-inline bool isSpeech(int r) { return r == R_PASTOR || r == R_SPEECH || r == R_BAPTISM; }
+inline bool isSpeech(int r) { return r == R_PASTOR || r == R_SPEECH || r == R_BAPTISM || r == R_LAV; }
+inline bool isSinger(int);
+inline bool isVoice(int r) { return isSpeech(r) || isSinger(r); }
 inline bool isSinger(int r) { return r == R_LEAD || r == R_BGV || r == R_CHOIR; }
-inline bool isInstr(int r) { return (r >= R_KICK && r <= R_TRACKS) || r == R_OTHER; }
+inline bool isInstr(int r) { return (r >= R_KICK && r <= R_TRACKS) || r == R_OTHER || r == R_HAT || r == R_FLOOR; }
 
 struct RingHunter {  // finds a steady single tone with no harmonics (feedback) and notches it
   static const int N = 4096; static constexpr float SPAN = 14, MARG = 16, LOW = 280, SHARP = 12, STEADY = .25f;
@@ -196,9 +213,9 @@ struct Delay {  // stereo echo; with bounce the repeats swap sides
 
 struct BusFx {  // tone, compression and exciter of one shared channel
   Biquad eq[2][4], xh[2]; Comp cp; float mk = 1, ex = 0; bool on = false, tone = false; int seen = -1; float gain = -1;
-  void set(float sr, const float* v) {  // low, mud, clarity, air, comp, exciter
+  void set(float sr, const float* v, bool drums = false) {  // low, mud, clarity, air, comp, exciter
     tone = v[0] || v[1] || v[2] || v[3]; for (int c = 0; c < 2; c++) { eq[c][0].shelf(sr, 120, v[0], false); eq[c][1].peak(sr, 350, v[1], .9f); eq[c][2].peak(sr, 3000, v[2], .8f); eq[c][3].shelf(sr, 8000, v[3], true); xh[c].hp(sr, 4000); }
-    cp.set(sr, -8 - v[4] * 1.5f, v[4] > 0 ? 2.5f : 1.f, 15, 160); mk = db2lin(v[4] * .3f); ex = v[5] * .1f; on = tone || v[4] > 0 || ex > 0; if (v[4] <= 0) cp.gr = cp.env = 0; }
+    cp.set(sr, -8 - v[4] * 1.5f, v[4] > 0 ? 4.1f : 1.f, drums ? 10 : 3, drums ? 740 : 660); mk = db2lin(v[4] * .3f); ex = v[5] * .1f; on = tone || v[4] > 0 || ex > 0; if (v[4] <= 0) cp.gr = cp.env = 0; }
   inline void run(float& l, float& r) { if (!on) return; if (tone) for (int i = 0; i < 4; i++) { l = eq[0][i].run(l); r = eq[1][i].run(r); }
     if (cp.ratio > 1) { float g = cp.gain(std::max(fabsf(l), fabsf(r))) * mk; l *= g; r *= g; } if (ex > 0) { l += ex * .15f * tanhf(xh[0].run(l) * 9); r += ex * .15f * tanhf(xh[1].run(r) * 9); } }
 };
@@ -263,7 +280,7 @@ struct Spread {
 };
 
 struct ChanCtl {  // set from the UI
-  std::atomic<float> fx[X_COUNT], mLev{-120}, mGate{0}, mRing[4];
+  std::atomic<float> fx[X_COUNT], mLev{-120}, mThr{-120}, mGate{0}, mRing[4]; std::atomic<float> mUnd{0}; std::atomic<int> mSet{0}, mMiss{0};
   std::atomic<bool> frozen{false};  // by hand only because Auto mix was switched off: nobody has touched this fader since
   std::atomic<int> src{0}; std::atomic<bool> solo{false}, panAuto{true}; std::atomic<float> pan{0}, mGr{0}, mPan{0}; std::atomic<float> tw[T_COUNT]; std::atomic<int> dirty{0}, pair{-1};  // pair: the other half of a stereo source
   std::atomic<bool> deskMute{false}; std::atomic<float> gainStep{0};  // preamp change reported by the mixer, dB
@@ -286,13 +303,24 @@ struct Controls {
   Controls() { busHome(); for (int i = 0; i < MAXCH; i++) ch[i].src = i; }
 };
 
+// The Multipressor on every voice in the template: four bands, each squeezed about 2 to 1 on its own, so no part of a voice jumps out.
+struct Multi {
+  Biquad lp[3][2]; Comp cp[4]; float env[4] = {}, thr = 0;
+  void set(float sr) { const float f[3] = {240, 1500, 8400}; for (int i = 0; i < 3; i++) { lp[i][0].lp(sr, f[i], .5f); lp[i][1].flat(); } const float r[4] = {2.51f, 2.02f, 2.02f, 2.02f}, rel[4] = {200, 100, 100, 50}; for (int i = 0; i < 4; i++) cp[i].set(sr, 0, r[i], i ? 49 : 61, rel[i]); }
+  void level(float base) { const float t[4] = {-29.5f, -24, -31, -31.5f}; for (int i = 0; i < 4; i++) cp[i].thr = t[i] + base; }
+  inline float run(float x) { float y = 0, rest = x; for (int i = 0; i < 4; i++) { float b = i < 3 ? lp[i][0].run(rest) : rest; rest -= b; float a = fabsf(b); env[i] += (a > env[i] ? .05f : .002f) * (a - env[i]); y += b * cp[i].gain(env[i]); } return y; }
+};
+
 struct Strip {
   int role = -1; Biquad hpf[2], eq[4], user[4], sib; int dirtySeen = -1; RingHunter ring; Comp c1, c2; float sibEnv = 0, sibK = 0, fastEnv = 0;
+  float gAcc = 0, cT1 = 0, cT2 = 60, off = 0; bool first = false; Multi multi; bool mp = false;  // cT1, cT2: compressor thresholds at the mic. first: the compressor comes before the EQ, as on the drums. off: level inside minus level at the mic
+  bool locked = false, fix = false; float lockT = 0, tryT = 0, lockAge = 0, offT = 0, bvG = 0, und = 0, undL = 0;  // locked: Auto has found this channel's level and leaves it alone. und: what is taken off under a speaker or the leader, without moving the fader
   float phG = 0, trimDb = 0, trim = 1, ref = -120, noise = -90, activeT = 0, idleT = 1e3f, expDb = 0, longP = 0, autoDb = -10, sceneDb = 0, guard = 0, faderDb = -60, gain = 0, panL = .7f, panR = .7f, toL = -1, toR = -1;
   double inP = 0, outP = 0; float inPk = 0; int n = 0; float inDb = -120, outDb = -120; bool active = false, everActive = false, bleed = false; float hold = 0;
   float w[MAXCH], envP = 0, pkA = -120, pkB = -120, pkRef = -120, longSafe = 0, dropT = 0, used = 0, longT = 0, longRef = -120, eDb = -70, mean = -70, var = 1, cov[MAXCH] = {}; int pkN = 0; Biquad det; float bal = NAN, joint = -120; int src = -2;  // bal: how much this side of a stereo pair is lifted to match the other
   bool dbl = false; float dly[2048] = {}; int dp = 0; float x = 0, sg[SD_COUNT] = {}; bool byHand = false; float glide = 0, useDb = -10, baseAvg = -120, baseAvgS = -120, heardT = 0, heardS = 0, handT = 0; int movedSeen = 0; float mk = 1, setT = 0, mid = 0, ringCap = 99, ringT = 0; int rings = 0; bool rang = false;
   float depth = 0, gThr = 0, gLow = 0, gFloor = 1, gAtt = 0, gRel = 0, gEnv = 0, gG = 1, sThr = .028f, sMin = .4f, levPk = 0; int gHold = 0, gLeft = 0; bool gHand = false, ringOn = true;  // plug-in windows
+  Biquad kH, kL, hc[2], sub, low; bool dg = false, drum = false; bool plain = false; float gt0 = 0, kThr = 1, kLow = 1, kPk = 0, hist[16] = {}, missT = 0; int hp2 = 0, miss = 0;  // drum gate: kH, kL what it listens to.
 };
 
 static inline float soft(float x, float t) { float a = fabsf(x); if (a <= t) return x; float y = t + (1 - t) * .55f * tanhf((a - t) / ((1 - t) * .55f)); return x < 0 ? -y : y; }
@@ -308,7 +336,7 @@ struct Engine {
   Engine(Controls& C) : c(C) {}
   void init(float rate, int channels) {
     sr = rate; nch = std::min(channels, MAXCH); ctlLen = (int)(sr * .01f);
-    hall.init(sr, 2.6f, 1.35f, 35, .38f); room.init(sr, .75f, .55f, 8, .3f); burst.init(sr, .55f, .42f, 4, .2f); slap.init(sr, 110, .12f, false); dly1.init(sr, 455, .35f, true); dly3.init(sr, 341, .3f, true); for (int b = 0; b < B_COUNT; b++) bg[b] = busGain(b); lim.init(sr, -1.5f);
+    hall.init(sr, 2.6f, 1.35f, 35, .38f); room.init(sr, .75f, .55f, 8, .3f); burst.init(sr, .55f, .42f, 4, .2f); slap.init(sr, 129, .12f, false); dly1.init(sr, 422, .35f, true); dly3.init(sr, 316, .3f, true); for (int b = 0; b < B_COUNT; b++) bg[b] = busGain(b); lim.init(sr, -1.5f);
     ref.init(sr); spread.init(sr); drumPar.set(sr, -34, 8, 3, 120); bandGlue.set(sr, -20, 2, 30, 250); fat.set(sr, -30, 5, 4, 180); mstGlue.set(sr, -18, 1.8f, 30, 200);
     for (int i = 0; i < 2; i++) { mLow[i].shelf(sr, 90, .8f, false); mAir[i].shelf(sr, 11000, 1.2f, true); bLow[i].peak(sr, 300, -1, .8f);
       kA[i].shelf(sr, 1500, 4, true); kB[i].hp(sr, 38, .5f); }
@@ -322,32 +350,33 @@ struct Engine {
       float by = d.target - ROLES[t.role].target - dm; t.autoDb += by; if (t.baseAvg > -100) t.baseAvg += by; if (t.baseAvgS > -100) t.baseAvgS += by; t.glide -= by + dm; t.role = r; tone(i, r); return; }
     t.mk = db2lin(MAKEUP[r]);
     if (t.role != -1) { t.ref = -120; t.longP = 0; } t.pkRef = -120; t.longSafe = 0; t.dropT = 0; t.joint = -120; if (t.role != -1) { t.used = 0; t.bal = 0; } else if (t.ref > (isSpeech(r) || isSinger(r) ? -40 : -49)) t.used = 99; t.role = r; t.setT = 0; t.ringCap = 99; t.ringT = 0; t.autoDb = (isSpeech(r) ? 4 : -10) - MAKEUP[r];  // a speaker has to be heard from the first word
-    t.activeT = 0; t.everActive = false; t.heardT = t.heardS = 0; t.baseAvg = t.baseAvgS = -120; for (auto& w : t.w) w = .003f;
+    t.locked = t.fix = false; t.lockT = t.tryT = t.lockAge = t.offT = 0; t.activeT = 0; t.everActive = false; t.heardT = t.heardS = 0; t.baseAvg = t.baseAvgS = -120; for (auto& w : t.w) w = .003f;
     tone(i, r);
   }
+  static float C2THR(int r) { return isSinger(r) ? -43.f : 60.f; }  // -40 in the template, after 3 dB of gain
   void tone(int i, int r) {
-    Strip& t = s[i]; const RoleDef& d = ROLES[r];
-    t.hpf[0].hp(sr, d.hpf, .54f); t.hpf[1].hp(sr, d.hpf, 1.31f);
+    Strip& t = s[i]; const RoleDef& d = ROLES[r]; auto g = gateOf(r); Shape h = shapeOf(r); t.drum = g.hi > 0; t.gt0 = g.thr; t.miss = 0; if (t.drum) { t.kH.hp(sr, g.lo); t.kL.lp(sr, g.hi); }
+    if (h.hc > 0) { t.hc[0].lp(sr, h.hc, h.hc2 ? .707f : .54f); if (h.hc2) t.hc[1].flat(); else t.hc[1].lp(sr, h.hc, 1.31f); } else { t.hc[0].flat(); t.hc[1].flat(); } if (h.sub) t.sub.peak(sr, 62, h.sub, 1.1f); else t.sub.flat(); if (r == R_KICK) t.low.peak(sr, 50, -1, lq(.6f, 1)); else if (r == R_PASTOR) t.low.shelf(sr, 82.5f, .5f, false); else t.low.flat();  // two small touches in the template
     if (d.f1 > 0) { t.eq[0].peak(sr, d.f1, d.g1, d.q1); t.eq[1].peak(sr, d.f2, d.g2, d.q2); t.eq[2].peak(sr, d.f3, d.g3, d.q3); t.eq[3].shelf(sr, d.shF, d.shG, true); }
     else for (auto& e : t.eq) e.flat();
-    t.c1.set(sr, d.cThr, d.cRat, d.cAtt, d.cRel); bool voice = isSpeech(r) || isSinger(r);
-    t.c2.set(sr, -11, voice ? 5.f : 1.f, 1.5f, 60); t.sib.hp(sr, 5800); t.sibK = 1 - expf(-1.f / (sr * .004f)); t.det.hp(sr, voice ? 150 : 40);
+    t.first = t.drum || r == R_OH || r == R_HAT; t.mp = (isSinger(r) || isSpeech(r)) && r != R_BAPTISM; t.multi.set(sr); t.cT1 = d.cThr; t.cT2 = C2THR(r); t.c1.set(sr, d.cThr, d.cRat, d.cAtt, d.cRel); bool voice = isSpeech(r) || isSinger(r);
+    if (isSinger(r)) t.c2.set(sr, C2THR(r), 4.1f, 15, 5); else t.c2.set(sr, 60, 1, 1.5f, 60); t.sib.hp(sr, 6200); t.sibK = 1 - expf(-1.f / (sr * .004f)); t.det.hp(sr, voice ? 150 : 40);
     for (auto& q : t.ring.n) { q.f = 0; q.want = q.depth = 0; }
     t.dirtySeen = -1; pans();
   }
   int mate(int i) const { int m = c.ch[i].pair; return m >= 0 && m < nch && m != i && c.ch[m].pair == i && s[m].role == s[i].role && s[i].role > R_OFF ? m : -1; }
   void tweak(int i) {  // fold the user's EQ, compression and reverb changes into the strip
     Strip& t = s[i]; ChanCtl& cc = c.ch[i]; if (t.role < 0) return; const RoleDef& d = ROLES[t.role]; float f = cc.tw[T_LOWCUT] > 0 ? (float)cc.tw[T_LOWCUT] : d.hpf;
-    t.hpf[0].hp(sr, f, .54f); t.hpf[1].hp(sr, f, 1.31f); t.user[0].shelf(sr, 120, cc.tw[T_LOW], false); t.user[1].peak(sr, 350, cc.tw[T_MUD], .9f); t.user[2].peak(sr, 3000, cc.tw[T_PRES], .8f); t.user[3].shelf(sr, 8000, cc.tw[T_AIR], true);
+    Shape sh = shapeOf(t.role); bool soft2 = sh.lo2; t.hpf[0].hp(sr, f, soft2 ? .67f : .54f); if (soft2) t.hpf[1].flat(); else t.hpf[1].hp(sr, f, 1.31f); t.user[0].shelf(sr, 120, cc.tw[T_LOW], false); t.user[1].peak(sr, 350, cc.tw[T_MUD], .9f); t.user[2].peak(sr, 3000, cc.tw[T_PRES], .8f); t.user[3].shelf(sr, 8000, cc.tw[T_AIR], true);
     auto v = [&](int k, float def) { float x = cc.fx[k]; return x <= FX_AUTO ? def : x; };
     bool eq = v(X_EQ, 1) > .5f, cp = v(X_CP, 1) > .5f, gt = v(X_GT, 1) > .5f;
     if (d.f1 > 0) { t.eq[0].peak(sr, v(X_F1, d.f1), v(X_G1, d.g1), v(X_Q1, d.q1)); t.eq[1].peak(sr, v(X_F2, d.f2), v(X_G2, d.g2), v(X_Q2, d.q2)); t.eq[2].peak(sr, v(X_F3, d.f3), v(X_G3, d.g3), v(X_Q3, d.q3)); t.eq[3].shelf(sr, v(X_HSF, d.shF), v(X_HSG, d.shG), true); }
     if (cc.fx[X_LSF] > FX_AUTO) t.user[0].shelf(sr, cc.fx[X_LSF], cc.tw[T_LOW], false);
     if (!eq) { t.hpf[0].hp(sr, 8, .54f); t.hpf[1].hp(sr, 8, 1.31f); for (auto& e : t.eq) e.flat(); for (auto& e : t.user) e.flat(); }
-    t.c1.set(sr, cp ? v(X_THR, d.cThr - cc.tw[T_COMP]) : 60, v(X_RAT, d.cRat), v(X_ATT, d.cAtt), v(X_REL, d.cRel)); t.c2.thr = cp ? -11 : 60;
-    t.depth = gt ? v(X_GRED, d.expDepth) : 0; t.gHand = gt && cc.fx[X_GTHR] > FX_AUTO;  // by hand: a real gate with its own threshold. Otherwise it opens when Auto hears the channel being used
-    float th = v(X_GTHR, -40); t.gThr = db2lin(th); t.gLow = db2lin(th - 4); t.gFloor = db2lin(-t.depth); t.gAtt = 1 - expf(-1.f / (sr * v(X_GATT, 1) * .001f)); t.gRel = 1 - expf(-1.f / (sr * v(X_GREL, 150) * .001f)); t.gHold = (int)(sr * v(X_GHOLD, 100) * .001f);
-    t.sThr = v(X_DS, 1) > .5f ? db2lin(v(X_DTHR, -31)) : 1e6f; t.sMin = db2lin(-v(X_DRNG, 8)); t.ringOn = v(X_RS, 1) > .5f;
+    t.cT1 = cp ? v(X_THR, d.cThr - cc.tw[T_COMP]) : 1e3f; t.c1.set(sr, t.cT1, v(X_RAT, d.cRat), v(X_ATT, d.cAtt), v(X_REL, d.cRel)); t.cT2 = cp ? C2THR(t.role) : 1e3f; t.mp = cp && isVoice(t.role) && t.role != R_BAPTISM; t.plain = !eq;
+    t.depth = gt ? v(X_GRED, d.expDepth) : 0; t.gHand = gt && cc.fx[X_GTHR] > FX_AUTO; t.dg = gt && t.drum && !t.gHand; auto dg = gateOf(t.role);  // by hand: a real gate with its own threshold. Otherwise it opens when Auto hears the channel being used
+    float th = v(X_GTHR, -40); t.gThr = db2lin(th); t.gLow = db2lin(th - 4); t.gFloor = db2lin(-t.depth); t.gAtt = 1 - expf(-1.f / (sr * v(X_GATT, 1) * .001f)); t.gRel = 1 - expf(-1.f / (sr * v(X_GREL, dg.rel) * .001f)); t.gHold = (int)(sr * v(X_GHOLD, dg.hold) * .001f);
+    t.sThr = v(X_DS, 1) > .5f ? db2lin(v(X_DTHR, -31)) : 1e6f; t.sMin = db2lin(-v(X_DRNG, 6)); t.ringOn = v(X_RS, 1) > .5f;
   }
   void pans() {
     int cnt[R_COUNT] = {}, k[R_COUNT] = {}; for (int i = 0; i < nch; i++) if (s[i].role >= 0 && mate(i) < 0) cnt[s[i].role]++;
@@ -368,25 +397,40 @@ struct Engine {
     if (voice) { if (t.bleed) own = false;  // hearing the band, or moving in step with a louder voice: not this singer
       for (int j = 0; own && j < nch; j++) if (j != i && s[j].eDb > t.eDb + 6 && (isSinger(s[j].role) || isSpeech(s[j].role)) && t.cov[j] / sqrtf(t.var * s[j].var + .5f) > .8f) own = false; }
     else { float others = 1e-12f; for (int j = 0; j < nch; j++) if (j != i && s[j].role != R_OFF) others += s[j].envP; own = own && t.envP > others * .0004f; }
+    if (t.drum && t.dg) own = own && t.gLeft > 0; if ((r == R_OH || r == R_HAT) && hasKit) { if (kitT > .8f) { own = false; t.dropT = 0; } }  // only while someone drums: a voice near the kit is not a quieter drum
     if (own) { t.pkA = std::max(t.pkA, e); }
     if (++t.pkN >= 150) { t.pkN = 0; t.pkB = t.pkA; t.pkA = -120; }  // loudest moment of the last 1.5 to 3 s
     float pk = std::max(t.pkA, t.pkB); if (pk < -100) { t.dropT = 0; return; }
     if (t.pkRef < -100) { t.pkRef = std::max(pk, t.ref + 3); return; }  // a level remembered from last time counts too
     if (pk > t.pkRef) t.pkRef = pk; else if (t.pkRef - pk < 5) t.pkRef += .03f * dt * (pk - t.pkRef);
-    float drop = t.pkRef - pk, wait = r == R_TOM ? 1e9f : r == R_SNARE || r == R_KICK || voice ? 6.f : 1.5f;
+    float drop = t.pkRef - pk, wait = kin(r) == R_TOM || (t.locked && (r == R_OH || r == R_HAT)) ? 1e9f : r == R_SNARE || r == R_KICK || voice ? 6.f : 1.5f;
     if (drop < 3) t.longSafe = t.longP; if (own && t.active && t.ref > (voice ? -40 : -49)) t.used += dt;  // really being played or sung into
+    if (t.locked && !voice) { t.dropT = 0; return; }  // a player who plays softer is not a gain change. Real ones are read from the X32
     if (drop > 5 && t.used > 5) t.dropT += dt; else t.dropT = 0;
     if (isSpeech(r)) return;  // for a speaker, a sudden drop is someone backing off the mic. Lifting that at once is what made it ring
-    if (t.dropT > wait) { float d = drop - 1.5f; t.ref -= d; t.pkRef -= d; t.trimDb = clampf(-17 - t.ref, -15, 40); if (t.longSafe > 0) t.longP = t.longSafe; else if (t.active && t.longT > 1) { t.autoDb -= d; t.longP *= powf(10.f, d * .1f); } t.dropT = 0; }
+    if (t.dropT > wait && drop > 5) { float d = drop - 1.5f; t.ref -= d; t.pkRef -= d; if (t.locked) { t.trimDb = clampf(t.trimDb + d, -15, 40); t.gAcc -= d; t.longP *= powf(10.f, d * .1f); if (t.longSafe > 0) t.longP = t.longSafe; t.offT = 0; t.dropT = 0; return; }  // same place in the mix, same squeeze
+      t.trimDb = clampf(-17 - t.ref, -15, 40); if (t.longSafe > 0) t.longP = t.longSafe; else if (t.active && t.longT > 1) { t.autoDb -= d; t.longP *= powf(10.f, d * .1f); } t.dropT = 0; }
   }
 
+  bool hasKit = false; float kitT = 99;  // seconds since a drum was hit
+  // Nothing is changed here: this only notices when a drum is clearly being hit but too softly to open its gate, so the window can say so.
+  void hits(int i, float dt) {
+    Strip& t = s[i]; float pk = lin2db(t.kPk); t.kPk = 0; auto h = [&](int back) -> float { return t.hist[(t.hp2 + 32 - back) % 16]; };  // back 0 = newest
+    t.hp2 = (t.hp2 + 1) % 16; t.hist[t.hp2] = pk; float thr = t.gt0, c0 = h(9); t.missT += dt; if (t.missT > 20) t.miss = 0;
+    bool top = true, sharp = c0 > std::max(h(12), h(13)) + 16 && std::max(h(0), h(1)) < c0 - 10; for (int k = 5; k < 14; k++) top &= c0 >= h(k);
+    if (top && sharp && c0 > thr - 16) {
+      if (c0 > thr) t.miss = 0;
+      else { bool own = true; if (t.role != R_KICK) for (int j = 0; j < nch; j++) if (j != i && s[j].drum) { float o = -120; for (float q : s[j].hist) o = std::max(o, q); own &= c0 > o - (kin(s[j].role) == R_TOM ? 8 : 3); }  // these mics also hear the other drums
+        if (own) { t.missT = 0; t.miss++; } } }
+    t.kThr = db2lin(thr); t.kLow = db2lin(thr - 11.5f);
+  }
   void control() {  // every 10 ms: listen, decide, move
     const float dt = .01f; bool automatic = c.autoOn;
     if (!automatic && wasAuto && ticked) {  // Auto mix switched off: every fader stays exactly where it is and belongs to the person at the desk
-      for (int i = 0; i < nch; i++) if (s[i].role > R_OFF) { auto& q = c.ch[i]; q.fader = clampf(s[i].faderDb, -60, 12); q.manual = true; }
+      for (int i = 0; i < nch; i++) if (s[i].role > R_OFF) { auto& q = c.ch[i]; q.fader = clampf(s[i].faderDb, -60, 12); q.manual = true; s[i].sceneDb = s[i].bvG = s[i].und = s[i].undL = 0; }
       singDuck = vidDuck = 0; }
     ticked = true;
-    int rl = c.relearn; if (rl != relearnSeen) { relearnSeen = rl; for (int i = 0; i < nch; i++) { s[i].ref = s[i].pkRef = -120; s[i].longP = 0; s[i].activeT = 0; } }
+    int rl = c.relearn; if (rl != relearnSeen) { relearnSeen = rl; for (int i = 0; i < nch; i++) { s[i].ref = s[i].pkRef = -120; s[i].longP = 0; s[i].activeT = 0; s[i].locked = s[i].fix = false; s[i].lockT = s[i].tryT = s[i].lockAge = s[i].offT = 0; } }
     for (int i = 0; i < nch; i++) { Strip& t = s[i]; int r = c.ch[i].role; if (r != t.role) setup(i, r); 
       int sc = c.ch[i].src;  // a different input: forget what was learned
       if (sc != t.src) { if (t.src != -2) setup(i, r); t.src = sc; }
@@ -396,8 +440,8 @@ struct Engine {
     for (int i = 0; i < nch; i++) { Strip& t = s[i]; t.eDb = clampf(pow2db(t.envP), -75, 0); float a = dt / 1.5f; t.mean += a * (t.eDb - t.mean); t.var += a * ((t.eDb - t.mean) * (t.eDb - t.mean) - t.var); }
     for (int i = 0; i < nch; i++) if (isSinger(s[i].role) || isSpeech(s[i].role)) for (int j = 0; j < nch; j++) if (j != i && (isSinger(s[j].role) || isSpeech(s[j].role))) s[i].cov[j] += dt / 1.5f * ((s[i].eDb - s[i].mean) * (s[j].eDb - s[j].mean) - s[i].cov[j]);
     for (int i = 0; i < nch; i++) { float d = c.ch[i].gainStep.exchange(0); if (d == 0) continue; Strip& t = s[i];  // the mixer told us exactly how far the knob moved
-      if (t.ref > -100) { t.ref += d; t.trimDb -= d; t.mid -= d; if (t.ringCap < 90) t.ringCap -= d; if (mate(i) >= 0) t.bal -= d; } if (t.pkRef > -100) { t.pkRef += d; t.pkA += d; t.pkB += d; } t.noise += d; t.dropT = 0; float k = powf(10.f, d * .1f); for (auto& w : t.w) w *= k; for (int j = 0; j < nch; j++) if (j != i) s[j].w[i] /= k; }
-    int cnt[R_COUNT] = {}; bool speech = false, singing = false, music = false, video = false;
+      if (t.ref > -100) { t.ref += d; t.trimDb -= d; t.mid -= d; if (t.ringCap < 90) t.ringCap -= d; if (mate(i) >= 0) t.bal -= d; } if (t.pkRef > -100) { t.pkRef += d; t.pkA += d; t.pkB += d; } if (upT > 10) { t.gt0 += d; t.gAcc += d; } t.noise += d; t.dropT = 0; float k = powf(10.f, d * .1f); for (auto& w : t.w) w *= k; for (int j = 0; j < nch; j++) if (j != i) s[j].w[i] /= k; }
+    kitT += dt; hasKit = false; for (int i = 0; i < nch; i++) hasKit |= s[i].drum && s[i].dg; int cnt[R_COUNT] = {}; bool speech = false, singing = false, music = false, video = false;
     for (int i = 0; i < nch; i++) {
       Strip& t = s[i]; int r = t.role; ChanCtl& cc = c.ch[i]; bool voice = isSpeech(r) || isSinger(r);
       t.noise = t.inDb < t.noise ? t.noise + .02f * (t.inDb - t.noise) : t.noise + .5f * dt; t.noise = clampf(t.noise, -100, -50);
@@ -406,30 +450,34 @@ struct Engine {
         float pred = 0, nrm = 1e-12f; for (int j = 0; j < nch; j++) if (j != i && (isInstr(s[j].role) || s[j].role == R_VIDEO || (isSpeech(r) && isSinger(s[j].role)))) { pred += t.w[j] * s[j].envP; nrm += s[j].envP * s[j].envP; }
         float e = t.envP - pred, mu = e > 0 ? .0015f : .06f; if (pow2db(sqrtf(nrm)) > -55) for (int j = 0; j < nch; j++) if (j != i) t.w[j] = clampf(t.w[j] + mu * e * s[j].envP / nrm, 0, .01f);
         t.bleed = t.envP < (isSpeech(r) ? 5.f : 3.f) * pred; }
-      bool loud = r != R_OFF && t.inDb > std::max(floorDb, t.noise + 9) && !t.bleed;
+      bool cym = r == R_OH || r == R_HAT, kit = kitT < 4 || !hasKit, loud = r != R_OFF && t.inDb > std::max(floorDb, t.noise + 9) && !t.bleed;
+      if (t.drum) { hits(i, dt); if (t.gHand || t.dg) { bool open = t.gLeft > 0; if (open) kitT = 0; loud = loud && open; } }  // a drum mic counts as playing only while its gate is open
+      if (cym && !kit && t.ref > -100) loud = loud && t.inDb > t.ref - 6;  // nobody is drumming: only real cymbals wake these mics up, not people talking near the kit
       if (loud) {
         float start = voice ? -34.f : -38.f;  // do not crank a mic that has only ever heard bleed
         if (t.ref < -100) t.ref = std::max(t.inDb, start);
-        t.ref += t.inDb > t.ref ? 1.2f * dt * (t.inDb - t.ref) : (t.inDb > t.ref - 14 ? (isSpeech(r) && t.setT > 6 ? .008f : .05f) * dt * (t.inDb - t.ref) : 0);
+        if (!(cym && !kit)) t.ref += t.inDb > t.ref ? 1.2f * dt * (t.inDb - t.ref) : (t.inDb > t.ref - 14 ? (isSpeech(r) && t.setT > 6 ? .008f : .05f) * dt * (t.inDb - t.ref) : 0);
         if (t.pkRef < -100) t.ref = std::max(t.ref, voice ? -42.f : -50.f); }
       followGainDown(i, dt, voice);
       cc.ref = t.ref;
-      bool on = loud && t.inDb > t.ref - (isSpeech(r) ? 15 : 18); if (on) t.hold = voice ? .5f : r == R_ROOM ? 1.5f : .35f; else t.hold -= dt; t.active = t.hold > 0;
+      bool on = loud && t.inDb > t.ref - (isSpeech(r) ? 15 : 18); if (on) t.hold = voice ? .5f : r == R_ROOM ? 1.5f : cym && !kit ? 3.f : .35f; else t.hold -= dt; t.active = t.hold > 0;
       if (t.active) { t.idleT = 0; t.activeT += dt; if (t.activeT > .3f) t.everActive = true; } else { t.idleT += dt; if (t.idleT > 20) { t.activeT = 0; t.longT = std::min(t.longT, 6.f); } }
       if (t.active && !t.bleed) t.setT += dt;
-      float wantTrim = t.ref < -100 ? 0 : clampf(-17 - t.ref, -15, 40); if (automatic || t.setT < 3) t.trimDb = t.everActive || t.ref > -100 ? slew(t.trimDb, wantTrim, 12 * dt, 24 * dt) : 0;
-      if (t.idleT < 15 && t.everActive) cnt[r]++;
+      float wantTrim = t.ref < -100 ? 0 : clampf(-17 - t.ref, -15, 40); if (!t.locked && (automatic || t.setT < 3)) t.trimDb = t.everActive || t.ref > -100 ? slew(t.trimDb, wantTrim, 12 * dt, 24 * dt) : 0;
+      if (t.idleT < (isSinger(r) ? 45 : 900) && t.everActive) cnt[kin(r)]++;
       if (t.active && t.activeT > .25f && !cc.mute && !cc.deskMute) { if (isSpeech(r)) { speech = true; } if (isSinger(r)) singing = true; if (isInstr(r)) music = true; if (r == R_VIDEO) video = true; }
-      float expWant = t.active || t.gHand ? 0 : -t.depth; t.expDb = slew(t.expDb, expWant, (r == R_ROOM ? 60 : 900) * dt, (r == R_ROOM ? 10 : 25) * dt);  // the room fades away gently between songs, so the background noise goes with it
+      float expWant = t.active || t.gHand || t.dg ? 0 : t.drum && t.depth > 0 ? 0 : cym && t.depth > 0 && !kit && t.ref > -100 ? -std::max(t.depth, 14.f) : -t.depth; t.expDb = slew(t.expDb, expWant, (r == R_ROOM ? 60 : 900) * dt, (r == R_ROOM ? 10 : 25) * dt);  // the room fades away gently between songs, so the background noise goes with it
       t.ring.tick(dt); { int a = t.ring.active(); if (!t.active || t.bleed) t.rang = false; else if (a > t.rings) t.rang = true; t.rings = a; }  // only while this mic is in use: a tone leaking in from a song is not its ringing
     }
+    upT += dt; for (int i = 0; i < nch; i++) { Strip& t = s[i]; t.off = t.trimDb + t.gAcc; t.c1.thr = t.cT1 + t.off; t.c2.thr = t.cT2 + t.off; if (t.mp) t.multi.level(t.off - (isSinger(t.role) ? 13 : 7)); }
     talk = clampf(talk + (speech ? dt : -.5f * dt), 0, 1.5f);  // a cough or a drum hit is not a sermon
     for (int i = 0; i < nch; i++) { int m = mate(i); if (m <= i) continue; Strip &a = s[i], &b = s[m];  // left and right always move together
       if (std::isnan(a.bal) || std::isnan(b.bal)) { bool known = a.ref > -100 && b.ref > -100; float top = std::max(a.ref, b.ref); a.bal = known ? top - a.ref : 0; b.bal = known ? top - b.ref : 0; }
       float ra = a.ref + a.bal, rb = b.ref + b.bal, top = std::max(ra, rb); if (top > -100) { if (a.joint > -100 && std::min(ra, rb) > -100 && std::min(ra, rb) < a.joint - 3) top = std::min(ra, rb); a.joint = top; a.ref = top - a.bal; b.ref = top - b.bal; }
       float tr = .5f * (a.trimDb - a.bal + b.trimDb - b.bal); a.trimDb = clampf(tr + a.bal, -30, 40); b.trimDb = clampf(tr + b.bal, -30, 40); float pk = std::max(a.pkRef + a.bal, b.pkRef + b.bal); if (pk > -100) { a.pkRef = pk - a.bal; b.pkRef = pk - b.bal; }
+      a.locked = b.locked = a.locked || b.locked; a.fix = b.fix = a.fix || b.fix; a.lockAge = b.lockAge = std::max(a.lockAge, b.lockAge);
       a.expDb = b.expDb = std::max(a.expDb, b.expDb); a.autoDb = b.autoDb = .5f * (a.autoDb + b.autoDb); if (a.active != b.active) { a.active = b.active = true; a.hold = b.hold = std::max(a.hold, b.hold); } }
-    speechHold = speech && talk > (scene == S_WORSHIP ? .7f : .3f) ? 3.5f : speechHold - dt; musicHold = music ? 4.f : musicHold - dt; singHold = singing ? 3.f : singHold - dt;
+    speechHold = speech && talk > (scene == S_WORSHIP ? .7f : .3f) ? 6.f : speechHold - dt; musicHold = music ? 4.f : musicHold - dt; singHold = singing ? 3.f : singHold - dt;
     int force = c.sceneForce;
     if (force >= 0) scene = force;
     else if (automatic) {
@@ -440,49 +488,49 @@ struct Engine {
     leadShort += dt / .8f * ((float)leadP - leadShort); bandShort += dt / .8f * ((float)bandP - bandShort); leadP = bandP = 0; leadShortN += dt / .8f * ((float)leadN - leadShortN); bandShortN += dt / .8f * ((float)bandN - bandShortN); leadN = bandN = 0;
     bool under = scene == S_ALTAR || scene == S_PREACH;  // while someone speaks, look at what really comes out of the shared faders, and make up for all of it
     float over = under ? clampf((pow2db(bandShort) - pow2db(bandShortN)) - (pow2db(leadShort) - pow2db(leadShortN)), 0, 14) : 0;
-    if (under) for (int i = 0; i < nch; i++) if (c.ch[i].manual && !isSpeech(s[i].role) && !isSinger(s[i].role)) { over = std::max(over, 9.f); break; }  // a band fader left by hand does not step back by itself
     float vb = bg[B_VOX] * bg[B_VOCALS], xb = std::max(bg[B_EXTRA], .03f), voxOver = under && vb > xb ? lin2db(vb / xb) : 0;
     bool leadOn = false; for (int i = 0; i < nch; i++) if (s[i].active && (s[i].role == R_LEAD || isSpeech(s[i].role))) leadOn = true;
     float margin = scene == S_ALTAR || scene == S_PREACH ? 11.f - c.under : -3.f - BAND_UP - c.band, short_ = margin - (under ? pow2db(leadShort) - pow2db(bandShort) : pow2db(leadShortN) - pow2db(bandShortN));
-    if (automatic) duck = slew(duck, leadOn && scene != S_IDLE ? -clampf(short_, 0, (scene == S_ALTAR ? 9 : 3) + over) : 0, 1.5f * dt, 10 * dt);
+    if (automatic) duck = slew(duck, leadOn && scene != S_IDLE ? -clampf(short_, 0, (scene == S_ALTAR ? 9 : 3) + over) : 0, (under ? 1.5f : .5f) * dt, (under ? 10 : 2) * dt);
     { float now = bandShortN + leadShortN; if (scene == S_WORSHIP && music) songP = songP <= 0 ? now : songP + dt / 25 * (now - songP); crowdUp = slew(crowdUp, scene == S_WORSHIP && songP > 0 ? clampf((pow2db(songP) - pow2db(now) - 2) * .6f, 0, 3) : 0, 1.5f * dt, 4 * dt); }
     { // The backups never pass the leader. While a lead mic is being sung into, the other singers together stay LEAD_OVER below it, moment by moment.
       // When the leader rests they are free, so a backup can carry a line. Channels held by hand are left alone.
       float ld = 0, bv = 0; bool on = false;
       for (int i = 0; i < nch; i++) { Strip& t = s[i]; ChanCtl& cc = c.ch[i]; if (!isSinger(t.role) || cc.mute || cc.deskMute) continue; float p = db2lin(t.outDb + t.faderDb); p *= p;
         if (t.role == R_LEAD) { ld += p; on |= t.active && !t.bleed; } else if (!cc.manual) bv += p / (db2lin(bvDuck) * db2lin(bvDuck)); }
-      gLead += dt / .35f * (ld - gLead); gBack += dt / .35f * (bv - gBack); leadHold = on ? 1.2f : leadHold - dt;
+      gLead += dt / .35f * (ld - gLead); gBack += dt / .35f * (bv - gBack); leadHold = on ? 4.f : leadHold - dt;
       float need = leadHold > 0 && gBack > 1e-9f ? clampf(pow2db(gBack) + LEAD_OVER - pow2db(gLead), 0, 15) : 0;
-      if (automatic) bvDuck = slew(bvDuck, -need, 4 * dt, 25 * dt); }
+      if (automatic) bvDuck = slew(bvDuck, -need, 1 * dt, 25 * dt); }
     { // Whoever speaks (P-Wireless, LAV 1, baptism, host) is always on top. Everything above already aims for that; this is the safety net that also
       // covers a singer held up by hand, and music from the computer that nobody muted. It looks at what really leaves the shared faders.
       float tk = 0, sg = 0, vd = 0, bv = bg[B_VOX] * bg[B_VOCALS], bx = std::max(bg[B_EXTRA], .03f); bool on = false;
       for (int i = 0; i < nch; i++) { Strip& t = s[i]; ChanCtl& cc = c.ch[i]; if (cc.mute || cc.deskMute) continue; float p = db2lin(t.outDb + t.faderDb); p *= p;
         if (isSpeech(t.role)) { if (t.active && !t.bleed) { on = true; tk += p * bx * bx; } } else if (isSinger(t.role)) sg += p * bv * bv / (db2lin(singDuck) * db2lin(singDuck)); else if (t.role == R_VIDEO) vd += p / (db2lin(vidDuck) * db2lin(vidDuck)); }
-      talkHold = speechHold > 3.4f ? 3.5f : talkHold - dt; if (on && talkHold > 0) gTalk += dt / .5f * (std::max(tk, 1e-4f) - gTalk); gSing += dt / .2f * (sg - gSing); gVid += dt / .3f * (vd - gVid);
+      talkHold = speechHold > 5.9f ? 3.5f : talkHold - dt; if (on && talkHold > 0) gTalk += dt / .5f * (std::max(tk, 1e-4f) - gTalk); gSing += dt / .2f * (sg - gSing); gVid += dt / .3f * (vd - gVid);
       bool hold = talkHold > 0 && automatic; float ns = hold && gSing > 1e-9f ? clampf(pow2db(gSing) + SPEECH_OVER - pow2db(gTalk), 0, 30) : 0, nv = hold && gVid > 1e-9f ? clampf(pow2db(gVid) + VIDEO_UNDER - c.under - pow2db(gTalk), 0, 45) : 0;
       singDuck = slew(singDuck, -ns, 4 * dt, 25 * dt); vidDuck = slew(vidDuck, -nv, (hold ? .5f : 4) * dt, 30 * dt); }
     for (int i = 0; i < nch; i++) {
       Strip& t = s[i]; ChanCtl& cc = c.ch[i]; int r = t.role; const RoleDef& d = ROLES[r];
       if (r == R_OFF) { t.faderDb = -120; }
       else {
-        float so = 0; // scene offset
+        float so = 0, still = d.group >= G_DRUMS && r != R_ROOM && r != R_VIDEO ? BAND_UP + c.band : 0;  // so: scene offset. still: the part that is always there, so it belongs to the fader
         if (r != R_VIDEO) {
         if (scene == S_WORSHIP && d.group >= G_DRUMS && r != R_ROOM) so = BAND_UP + c.band;
         if (scene == S_PREACH) so = isSpeech(r) ? 0 : isSinger(r) ? -9 : r == R_ROOM ? -4 : -9 + c.under;
         if (scene == S_ALTAR) so = isSpeech(r) ? 0 : r == R_LEAD ? -13.5f + c.under : isSinger(r) ? -14 + c.under : -10 + c.under;
         }
         if (r == R_ROOM && !under) so += crowdUp;  // the room comes up when the band drops down, and steps back when it is loud
-        float so0 = so, ta = cc.taste; if (under && !isSpeech(r)) ta = std::min(cc.tnS > 0 ? (float)cc.tasteS : ta, 0.f); so += ta * c.follow * .01f;  // the ideal mix may never lift anything over a speaker
+        float ta = cc.taste; if (under && !isSpeech(r)) ta = std::min(cc.tnS > 0 ? (float)cc.tasteS : ta, 0.f); so += ta * c.follow * .01f;  // the ideal mix may never lift anything over a speaker
         if (isSinger(r)) so -= voxOver;
-        if (automatic) t.sceneDb = slew(t.sceneDb, so, 3 * dt, 14 * dt);
+        float tm = cc.taste * c.follow * .01f; still += tm; if (scene == S_IDLE) so = still; so -= still; if (automatic) t.sceneDb = slew(t.sceneDb, so, 2.5f * dt, 7 * dt);
         {
           if (t.active && !t.bleed) {
             t.longT += dt; if (fabsf(t.ref - t.longRef) > 2) { if (t.longSafe <= 0 || t.longT < 8) t.longT = std::min(t.longT, .5f); t.longRef = t.ref; }  // mic level still settling: do not trust the average yet
-            float tau = (r == R_LEAD || isSpeech(r)) ? std::min(5.f, .4f + t.longT) : std::min(18.f, .6f + t.longT);
+            float tau = (r == R_LEAD || isSpeech(r)) ? std::min(5.f, .4f + t.longT) : std::min(t.locked ? 18.f : 9.f, .6f + t.longT);
+            if (!t.locked && !isSpeech(r) && (t.setT < 1 || fabsf(clampf(-17 - t.ref, -15, 40) - t.trimDb) > 1.5f)) { t.longP = 0; t.longT = 0; }  // the first second is still finding the mic's level: do not judge it yet
             float p = powf(10.f, t.outDb * .1f); if (t.longP == 0) t.longP = p; t.longP += dt / tau * (p - t.longP);
-            float want = d.target - (cnt[r] > 1 ? 8 * log10f((float)cnt[r]) : 0) - pow2db(t.longP);
-            float sp = t.longT < 6 ? 8 : 1.2f; float top = (isSpeech(r) ? 11 : 8) - MAKEUP[r], up = sp, down = sp * 1.5f;
+            float want = d.target - (cnt[kin(r)] > 1 ? 8 * log10f((float)cnt[kin(r)]) : 0) - pow2db(t.longP);
+            float sp = t.longT < 6 ? 8 : 1.2f; float top = (isSpeech(r) ? r == R_LAV || r == R_SPEECH ? 17.5f : 13.5f : isSinger(r) ? 22 : 14) - MAKEUP[r], up = sp, down = sp * 1.5f;
             if (isSpeech(r)) {  // small, slow moves. A speaker who backs off the mic gets a little help, not a fader pushed until it rings
               float tot = t.trimDb + t.autoDb + lev;  // everything between the mic and the stream
               if (t.setT < 6) t.mid = tot; else { t.mid += dt / (tot > t.mid ? 120 : 8) * (tot - t.mid); up = .4f; down = 3; }
@@ -491,32 +539,45 @@ struct Engine {
               if (t.rang && t.setT >= 6) { t.ringCap = std::max(std::min(t.ringCap, tot - 3), t.mid - 6); t.ringT = 60; } t.rang = false;  // it just rang: step back and stay there for a minute
               if (t.ringT > 0) t.ringT -= dt; else if (t.ringCap < 90) { t.ringCap += .03f * dt; if (t.ringCap > tot + 6) t.ringCap = 99; }
               top = std::min(top, t.ringCap - t.trimDb - lev); want = std::min(want, top); }
-            t.autoDb = slew(t.autoDb, clampf(want, -30, std::max(top, -30.f)), up * dt, down * dt); } }
-        if (automatic) t.useDb = t.autoDb; bool hand = cc.manual; float home = t.useDb + t.sceneDb + cc.nudge + (isSinger(r) && r != R_LEAD ? bvDuck : 0); home = std::min(home, AUTO_TOP);
-        if ((t.byHand && !hand) || (automatic && !wasAuto && !hand)) t.glide = clampf(t.faderDb - t.guard - home, -40, 40); t.byHand = hand; t.glide = hand ? 0 : slew(t.glide, 0, (isSpeech(r) ? 20 : 5) * dt, (isSpeech(r) ? 20 : 5) * dt);  // back to Auto without a jump
-        if (t.active && !t.bleed && (isSpeech(r) || (!under && musicHold > 0 && speechHold <= 0))) { float b = t.autoDb + (d.group >= G_DRUMS && r != R_ROOM && r != R_VIDEO ? BAND_UP + c.band : 0); if (t.baseAvg < -100) t.baseAvg = b; t.baseAvg += dt / std::min(8.f, .5f + t.heardT) * (b - t.baseAvg); t.heardT += dt; }
-        if (under && !isSpeech(r) && t.active && !t.bleed) { float b = t.autoDb + so0; if (t.baseAvgS < -100) t.baseAvgS = b; t.baseAvgS += dt / std::min(8.f, .5f + t.heardS) * (b - t.baseAvgS); t.heardS += dt; }
-        if (!hand || cc.moved != t.movedSeen) { t.movedSeen = cc.moved; t.handT = 0; } else if (t.active) t.handT += dt; cc.mHand = t.handT; cc.mBaseS = t.heardS > 3 ? t.baseAvgS : -120;
+            // Set and leave. Like a person at the desk: find the level, then keep the hands off. Only a level that stays wrong for a good while is corrected, slowly.
+            // Quiet playing under a speaker is meant to be quiet, so nothing is judged there.
+            if (!isSpeech(r)) {
+              float err = clampf(want, -30, std::max(top, -30.f)) - t.autoDb; bool sing = isSinger(r);
+              if (!t.locked) { if (!under) { t.tryT += dt; t.lockT = fabsf(err) < 1.5f ? t.lockT + dt : std::max(0.f, t.lockT - dt); } float need = t.drum ? 3.f : 10.f; if (automatic && ((t.lockT > need && t.longT > 5) || t.tryT > need * 5)) { t.locked = true; t.lockAge = 0; t.fix = false; } }
+              else { bool young = t.lockAge < 90; if (!under) t.lockAge += dt; float dead = young ? 2.5f : sing ? 3.f : err > 0 ? 8.f : t.drum ? 5.f : 4.f, wait = young ? 8.f : err > 0 ? (sing ? 15.f : 45.f) : (sing ? 8.f : 15.f);
+                if (under) t.offT = 0; else if (fabsf(err) > dead) t.offT += dt * (err < -9 ? 6 : 1); else t.offT = std::max(0.f, t.offT - 2 * dt);
+                if (t.offT > wait) t.fix = true; if (fabsf(err) < dead * .4f) { t.fix = false; }
+                float v = t.fix && !under ? (err < -9 ? 3.f : young || sing ? .6f : err > 12 ? 1.f : .3f) : 0; up = v; down = v; } }
+            t.autoDb = slew(t.autoDb, clampf(want, -30, std::max(top, -30.f)), up * dt, down * dt);
+            }
+          }
+        if (automatic) t.useDb = t.autoDb; bool hand = cc.manual; float home = t.useDb + still + cc.nudge; home = std::min(home, AUTO_TOP); t.bvG = slew(t.bvG, isSinger(r) && r != R_LEAD && !hand ? bvDuck : 0, hand ? 3 * dt : 99, 99);
+        if ((t.byHand && !hand) || (automatic && !wasAuto && !hand)) t.glide = clampf(t.faderDb - t.undL - home, -40, 40); t.byHand = hand; t.glide = hand ? 0 : slew(t.glide, 0, (isSpeech(r) ? 20 : 5) * dt, (isSpeech(r) ? 20 : 5) * dt);  // back to Auto without a jump
+        bool play = t.active || (t.drum && t.idleT < 4);  // a drum is being played between its hits too
+        if (play && !t.bleed && (isSpeech(r) || (!under && musicHold > 0 && speechHold <= 0))) { float b = t.autoDb + (d.group >= G_DRUMS && r != R_ROOM && r != R_VIDEO ? BAND_UP + c.band : 0); if (t.baseAvg < -100) t.baseAvg = b; t.baseAvg += dt / std::min(8.f, .5f + t.heardT) * (b - t.baseAvg); t.heardT += dt; }
+        if (under && !isSpeech(r) && play && !t.bleed) { float b = t.autoDb + still - tm; if (t.baseAvgS < -100) t.baseAvgS = b; t.baseAvgS += dt / std::min(8.f, .5f + t.heardS) * (b - t.baseAvgS); t.heardS += dt; }
+        if (!hand || cc.moved != t.movedSeen) { t.movedSeen = cc.moved; t.handT = 0; } else if (play) t.handT += dt; cc.mHand = t.handT; cc.mBaseS = t.heardS > 3 ? t.baseAvgS : -120;
         cc.mBase = t.heardT > 3 ? t.baseAvg : -120; cc.mHeard = t.idleT < 180 ? t.heardT : 0;
-        t.guard = isSinger(r) ? singDuck : r == R_VIDEO ? vidDuck : 0; t.faderDb = (cc.manual ? cc.fader + 0.f : home + t.glide) + t.guard;
-        if (!cc.manual) cc.fader = clampf(t.faderDb, -60, 12);
+        t.guard = isSinger(r) ? singDuck : r == R_VIDEO ? vidDuck : 0; t.und = (automatic ? hand ? std::min(t.sceneDb, 0.f) : t.sceneDb : 0) + t.bvG + t.guard; t.undL = t.und; float show = cc.manual ? cc.fader + 0.f : home + t.glide; t.faderDb = show + t.und; cc.mUnd = t.und; cc.mSet = t.locked ? 1 : 0;
+        if (!cc.manual) cc.fader = clampf(show, -60, 12);  // the fader stays where it is set; what a speaker or the leader takes off is shown next to it
       }
-      cc.mIn = t.inPk > 0 ? lin2db(t.inPk) : -120; t.inPk *= .93f; cc.mLev = lin2db(t.levPk); t.levPk *= .93f; cc.mGate = t.gHand ? lin2db(std::max(t.gG, 1e-4f)) : t.expDb; for (int q = 0; q < 4; q++) cc.mRing[q] = t.ring.n[q].depth < -1 ? t.ring.n[q].f : 0; cc.mActive = t.active && r != R_OFF; cc.mNotch = t.ring.active();
+      cc.mIn = t.inPk > 0 ? lin2db(t.inPk) : -120; t.inPk *= .93f; cc.mLev = lin2db(t.levPk); cc.mThr = t.dg ? lin2db(t.kThr) : -120; cc.mMiss = t.dg && t.miss >= 8 ? 1 : 0; t.levPk *= .93f; cc.mGate = t.gHand || t.dg ? lin2db(std::max(t.gG, 1e-4f)) : t.expDb; for (int q = 0; q < 4; q++) cc.mRing[q] = t.ring.n[q].depth < -1 ? t.ring.n[q].f : 0; cc.mActive = t.active && r != R_OFF; cc.mNotch = t.ring.active();
       cc.mGain = t.faderDb; cc.mGr = t.active ? t.c1.gr + t.c2.gr : 0; bool heard = r != R_OFF && !cc.mute && !cc.deskMute && (!solo || cc.solo); cc.mOut = heard ? t.outDb + t.faderDb : -120;
     }
     wasAuto = automatic;
-    for (int b = 0; b < B_COUNT; b++) { auto& u = c.bus[b]; u.m = lin2db(bpk[b]); bpk[b] *= .93f; u.gr = b == B_DRUMS2 ? drumPar.gr : b == B_BAND ? bandGlue.gr + fx[b].cp.gr : fx[b].cp.gr; int dy = u.dirty; if (dy != fx[b].seen) { fx[b].seen = dy; float v[BV_COUNT]; for (int k = 0; k < BV_COUNT; k++) v[k] = u.v[k]; fx[b].set(sr, v); float len = std::max(20.f, (float)u.len);
+    for (int b = 0; b < B_COUNT; b++) { auto& u = c.bus[b]; u.m = lin2db(bpk[b]); bpk[b] *= .93f; u.gr = b == B_DRUMS2 ? drumPar.gr : b == B_BAND ? bandGlue.gr + fx[b].cp.gr : fx[b].cp.gr; int dy = u.dirty; if (dy != fx[b].seen) { fx[b].seen = dy; float v[BV_COUNT]; for (int k = 0; k < BV_COUNT; k++) v[k] = u.v[k]; fx[b].set(sr, v, b == B_DRUMS); float len = std::max(20.f, (float)u.len);
         if (b == B_VERB1) hall.time(len * .01f); if (b == B_VERB2) room.time(len * .01f); if (b == B_VERB3) gateN = (int)(sr * .0022f * len); Delay* q = b == B_SLAP ? &slap : b == B_DLY1 ? &dly1 : b == B_DLY3 ? &dly3 : nullptr; if (q) q->want = std::min(1200.f, len) * sr / 1000; } }
     // loudness of the whole stream, held through silence
     float k = (float)(kP / std::max(ctlN, 1)); kP = 0; kShort += dt / 3 * (k - kShort); float l = -.691f + pow2db(kShort); c.lufs = l;
     if (l - levDb[scene] > -45 && automatic && (speech || music || singing || video)) {
-      float e = c.loud - l; bool talking = scene == S_PREACH || scene == S_ALTAR; float st = clampf(e, -4, 4) * .22f; if (talking && st > 0) { st = std::min(st, .3f); for (int i = 0; i < nch; i++) if (isSpeech(s[i].role) && s[i].ringT > 0) st = 0; }  // the whole mix may not chase a soft speaker either
+      float e = c.loud - l; bool talking = scene == S_PREACH || scene == S_ALTAR; levT[scene] += dt; float st = levT[scene] < 45 ? clampf(e, -4, 4) * .22f : fabsf(e) > 1.5f ? clampf(e, -4, 4) * .03f : 0; if (talking && st > 0) { st = std::min(st, .3f); for (int i = 0; i < nch; i++) if (isSpeech(s[i].role) && s[i].ringT > 0) st = 0; }  // the whole mix may not chase a soft speaker either
       levDb[scene] = clampf(levDb[scene] + st * dt, -8, scene == S_IDLE ? 6 : talking ? 7 : 12); }
     bool mus = scene == S_WORSHIP; dense = slew(dense, mus ? 1.1f : 0, dt, dt); spread.tick(dt, c.wide * .01f); ref.tick(dt, automatic && mus && music, mus, c.match * .01f);
-    lev = slew(lev, levDb[scene], 2 * dt, 4 * dt);
+    lev = slew(lev, levDb[scene], 1 * dt, 2 * dt);
     c.mL = lin2db(pkL); c.mR = lin2db(pkR); pkL *= .93f; pkR *= .93f; c.limGr = lin2db(1 - lim.gr); c.scene = scene;
   }
 
+  float upT = 0, levT[S_COUNT] = {};  // how long each moment has been heard
   float singDuck = 0, vidDuck = 0, gTalk = .01f, gSing = 0, gVid = 0, talkHold = 0;
   float bvDuck = 0, gLead = 0, gBack = 0, leadHold = 0;
   float phS = 0, phR = 0, cmpP = 1e-6f, cmpM = 1e-6f;
@@ -540,14 +601,16 @@ struct Engine {
         float *L = r == R_VIDEO ? iL : d.group == G_DRUMS ? dL : d.group == G_SPEECH ? xL : d.group <= G_VOX ? vL : d.group == G_GTR || d.group == G_KEYS ? gL : bL, *R = r == R_VIDEO ? iR : d.group == G_DRUMS ? dR : d.group == G_SPEECH ? xR : d.group <= G_VOX ? vR : d.group == G_GTR || d.group == G_KEYS ? gR : bR;
         if (ph) { float pt = phSolo && c.ch[i].solo ? db2lin(t.faderDb) : 0, tr = db2lin(t.trimDb) * fg; phNow = t.phG; phStep = (pt - t.phG) * std::min(1.f, n / (sr * .012f)) / n; t.phG += phStep * n; if (wantR || phR > .001f) for (int k = 0; k < n; k++) { float x = p[k * st]; if (!(fabsf(x) < 8.f)) x = 0; wL[k] += x * tr * t.panL * 1.414f; wR[k] += x * tr * t.panR * 1.414f; } }
         for (int k = 0; k < n; k++) {
-          float x = p[k * st]; if (!(fabsf(x) < 8.f)) x = 0; t.inPk = std::max(t.inPk, fabsf(x)); float q = t.det.run(x); t.inP += q * q;
-          x = t.hpf[1].run(t.hpf[0].run(x + 1e-18f)); if (sp && t.ringOn) x = t.ring.run(x); t.trim += tSt; x *= t.trim;
+          float x = p[k * st]; if (!(fabsf(x) < 8.f)) x = 0; float key = x, p0 = x; t.inPk = std::max(t.inPk, fabsf(x)); float q = t.det.run(x); t.inP += q * q;
+          x = t.hpf[1].run(t.hpf[0].run(x + 1e-18f)); if (sp && t.ringOn) x = t.ring.run(x); t.trim += tSt; x *= t.trim; if (!t.plain) x = t.low.run(t.sub.run(t.hc[1].run(t.hc[0].run(x))));
           for (auto& e : t.eq) x = e.run(x); for (auto& e : t.user) x = e.run(x);
-          float a = fabsf(x); t.levPk = std::max(t.levPk, a);
-          if (t.gHand || t.gG < .9999f) { t.gEnv = a > t.gEnv ? a : t.gEnv * gDec; if (!t.gHand || t.gEnv > t.gThr) t.gLeft = std::max(1, t.gHold); else if (t.gEnv < t.gLow && t.gLeft > 0) t.gLeft--;
-            float g = t.gLeft > 0 ? 1 : t.gFloor; t.gG += (g > t.gG ? t.gAtt : t.gRel) * (g - t.gG); x *= t.gG; a = fabsf(x); }
+          float pre = fabsf(p0 * t.trim), a = t.first ? pre : fabsf(x), raw = a / std::max(t.trim, 1e-6f); t.levPk = std::max(t.levPk, raw);
+          if (t.drum) { key = fabsf(t.kL.run(t.kH.run(key))); t.kPk = std::max(t.kPk, key); }
+          if (t.gHand || t.dg || t.gG < .9999f) { float e = t.drum ? key : raw; t.gEnv = e > t.gEnv ? e : t.gEnv * gDec; bool go = t.dg ? t.gEnv > t.kThr : !t.gHand || t.gEnv > t.gThr;
+            if (go) t.gLeft = std::max(1, t.gHold); else if (t.gEnv < (t.dg ? t.kLow : t.gLow) && t.gLeft > 0) t.gLeft--;
+            float g = t.gLeft > 0 ? 1 : t.gFloor; t.gG += (g > t.gG ? t.gAtt : t.gRel) * (g - t.gG); x *= t.gG; a *= t.gG; }
           t.fastEnv += (a > t.fastEnv ? .05f : .002f) * (a - t.fastEnv); x *= t.c1.gain(t.fastEnv);
-          if (voice) { x *= t.c2.gain(fabsf(x)); float h = t.sib.run(x); t.sibEnv += t.sibK * (fabsf(h) - t.sibEnv); if (t.sibEnv > t.sThr) x += (std::max(t.sMin, t.sThr / t.sibEnv) - 1) * h; }
+          if (voice) { x *= t.c2.gain(fabsf(x)); if (t.mp) x = t.multi.run(x); float h = t.sib.run(x); t.sibEnv += t.sibK * (fabsf(h) - t.sibEnv); if (t.sibEnv > t.sThr) x += (std::max(t.sMin, t.sThr / t.sibEnv) - 1) * h; }
           x *= t.mk; t.outP += x * x; if (ph) { phNow += phStep; qL[k] += x * phNow * t.panL * 1.414f; qR[k] += x * phNow * t.panR * 1.414f; } fStart += fSt; x *= fStart; L[k] += x * t.panL * 1.414f; R[k] += x * t.panR * 1.414f; if (t.dbl) { t.dly[t.dp] = x; float e = t.dly[(t.dp - (int)(sr * .019f)) & 2047] * .75f; t.dp = (t.dp + 1) & 2047; L[k] += e * t.panR * 1.414f; R[k] += e * t.panL * 1.414f; } if (sg[0] > 0) { d2L[k] += x * p2; d2R[k] += x * p3; } if (any) for (int e = 1; e < SD_COUNT; e++) se[e][k] += x * sg[e];
           t.x = x; if (r == R_LEAD || sp) { float e = x * x / ctlLen; leadN += e; leadP += e * q2[d.group]; } else if (r != R_VIDEO) { float e = x * x / ctlLen; bandN += e; bandP += e * q2[d.group]; } }
         t.gain = target; t.n += n;

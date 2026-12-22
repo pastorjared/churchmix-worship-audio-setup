@@ -48,8 +48,9 @@ Give the mix about 10 seconds to settle after a change, and 30 seconds at the st
 - Any instrument may show up on any channel and should blend in by itself, as long as the channel has the right type.
 
 ## The layout
-It copies two photos of their Logic mixer: same names, inputs, pans and sends. Since 0.16 each shared fader sits right after the
-channels it controls, because the church asked for that (`LAYOUT` in main.cpp), and iMac L/R are panned left and right. Drums go to Drums, snare and toms also to
+It copies their current Logic template, "Eastern MASTER MIX": same order (`LAYOUT` in main.cpp), names, inputs, pans and sends. iMac L/R are
+panned left and right because the church asked. Since 0.22 every channel's EQ, compressor and gate are the template's exact numbers. The church
+said this is crucial: never adapt them. Thresholds are at the mic, as in Logic. EG 1R and Rack 2 differ from their pair (`boardExtras`). Drums go to Drums, snare and toms also to
 Drums 2 (squeezed copy for punch), singers to Vocals, P-Wireless and LAV 1 straight to Extra so vocal moves never touch them.
 Then Band, Vocals and Extra go to Master Aux. The numbers on shared faders match the photo, except the verbs, which the church turned down.
 Auto's channel faders also sit near the photo in a normal service (`MAKEUP`), and Auto never pushes one above +2 (`AUTO_TOP`).
@@ -58,6 +59,13 @@ Auto only moves the channel faders. Tone, reverb, sends and shared faders stay w
 Each blue slot opens a plug-in window (0.17). Their values are `x_...` commands (`FXS` in engine.h, for example `x_thr 9 -24`); a value of
 -999, or `fxauto CH 0..4` (EQ, comp, gate, de-esser, ring stop), goes back to the type's own setting. Empty means automatic, and then
 the sound must be exactly the standard's.
+
+## Set and leave (0.22)
+The church wants levels set and then left alone, like their Logic. Each channel finds its level in its first 10 to 20 seconds of playing, then
+stays (`locked` in engine.h). A quiet player, a pause or the end of worship must never move a fader. Only singers may move a little.
+Under a speaker everything steps back by a hidden amount (`und`, shown as "Auto -9"); the faders stay put. Never undo this.
+If a drum is not heard, look for a yellow "Too soft" on its Gate slot: its mic is too low for the template's gate. Raise the gain on the X32
+(they do that), or lower that gate's threshold with them. If talking is heard through the drums, it is the overheads: they have no gate in Logic either.
 
 ## How Auto learns
 When a fader taken by hand is given back (`auto CH`, or a double-click), Auto keeps the difference and applies it from then on.

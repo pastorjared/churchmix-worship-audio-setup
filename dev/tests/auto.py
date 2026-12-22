@@ -1,5 +1,5 @@
 import subprocess,os,time,json,shutil,sys,urllib.request,re
-W='.';H='/tmp/hauto';shutil.rmtree(H,ignore_errors=True);os.makedirs(H)
+W='/tmp/claude-0/s/489986055379/scratchpad';H='/tmp/hauto';shutil.rmtree(H,ignore_errors=True);os.makedirs(H)
 def post(p,b=''): return urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8032'+p,b.encode(),{'X-ChurchMix':'1'})).read().decode()
 st=lambda:json.load(urllib.request.urlopen('http://127.0.0.1:8032/state'));cmd=lambda x:post('/cmd',x);ok=lambda n,c,x='':print('PASS' if c else 'FAIL',n,x)
 def go(f):
@@ -14,7 +14,7 @@ F=lambda i:st()['ch'][i]['f'];avg=lambda i,n=10:sum((F(i),time.sleep(.2))[0] for
 EG,ER,BASS,SN,V2,PW=2,3,5,9,18,25
 
 a=go('band.f32');time.sleep(12);on=[i for i,c in enumerate(st()['ch']) if c['r']]
-f0={i:F(i) for i in on};cmd('automix 0 0');time.sleep(.4);s=st();f1={i:s['ch'][i]['f'] for i in on};d=max(abs(f0[i]-f1[i]) for i in on)
+s=st();f0={i:s['ch'][i]['f']+(0 if s['ch'][i]['man'] else s['ch'][i]['ud']) for i in on};cmd('automix 0 0');time.sleep(.4);s=st();f1={i:s['ch'][i]['f'] for i in on};d=max(abs(f0[i]-f1[i]) for i in on)
 ok('Auto mix off: every channel is by hand at once',s['auto']==0 and all(s['ch'][i]['man'] for i in on));ok('nothing jumps',d<1,d)
 g=s['ch'][EG]['o'];time.sleep(4);s=st();ok('and nothing moves on its own',all(abs(s['ch'][i]['f']-f1[i])<.05 for i in on))
 cmd('auto %d 0'%EG);ok('one channel cannot slip back to Auto',st()['ch'][EG]['man']==1)

@@ -9,3 +9,5 @@
 - Before a release, also run `python3 tools/check_standard.py "FOLDER"` on a "Save this part" folder. See `MIXING STANDARD.md`.
 
 Never commit recordings, `HANDOFF.txt` or settings. This repository is public.
+- `tests/template.cpp` and `template.py` compare every channel with the church's Logic template. They need the decoded template (`em.txt`), which
+  is not here on purpose. `tv.cpp` measures how much the faders move after the first minute, `talk.cpp` how much talking comes through the drum mics.
