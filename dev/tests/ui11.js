@@ -2,7 +2,7 @@ const {chromium}=require('playwright');(async()=>{const W=process.argv[2],b=awai
 await p.goto('http://127.0.0.1:8032/');await p.waitForTimeout(700);console.log('setup opens by itself:',await p.locator('#setup').isVisible());
 await p.selectOption('#in','NULL Capture Device');await p.selectOption('#out','NULL Playback Device');await p.fill('#ip','127.0.0.1');await p.click('#names');await p.waitForTimeout(5000);console.log(await p.textContent('#nmsg'));await p.click('#fill');await p.waitForTimeout(500);console.log(await p.textContent('#nmsg'));
 const roles=await p.$$eval('#rows tr',t=>t.slice(0,18).map(r=>r.querySelector('input').value+'='+r.querySelectorAll('select')[1].selectedOptions[0].text));console.log(roles.join(' | '));
-await p.evaluate(()=>post('/start'));await p.waitForTimeout(9000);await p.screenshot({path:W+'/setup.png'});await p.click('#close');
+await p.evaluate(()=>post('/start'));await p.waitForTimeout(9000);await p.screenshot({path:W+'/setup.png'});await p.click('#close');await p.click('#insB');
 const st=()=>p.evaluate(()=>S);let v=p.locator('#strips .st:not([hidden])');await p.evaluate(()=>ST.forEach((r,i)=>r.e.id='ch'+i));const ch=i=>p.locator('#ch'+i);await p.setViewportSize({width:1920,height:1000});console.log('strips',await v.count());
 await ch(8).locator('.nm').click();
 await ch(5).locator('.nm').click();let f=await ch(5).locator('.fd').boundingBox();const y=(await ch(5).locator('.fd i').boundingBox()).y+17;await p.mouse.move(f.x+13,y);await p.mouse.down();await p.mouse.move(f.x+13,y+60,{steps:5});await p.mouse.up();await p.waitForTimeout(600);let s=await st();console.log('drag fader ch6 -> manual',s.ch[5].man,s.ch[5].f);

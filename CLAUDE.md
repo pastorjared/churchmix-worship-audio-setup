@@ -56,6 +56,9 @@ Then Band, Vocals and Extra go to Master Aux. The numbers on shared faders match
 Auto's channel faders also sit near the photo in a normal service (`MAKEUP`), and Auto never pushes one above +2 (`AUTO_TOP`).
 Auto only moves the channel faders. Tone, reverb, sends and shared faders stay where a person puts them.
 
+The window is drawn like their Logic mixer (0.23): short faders, Logic's fader scale (top is +6), sends named Bus 5 / B 15 / B 17. The church
+asked for that: do not make the faders longer. "Louder / softer", tone and Whole mix are behind the Inspector button, which starts closed.
+
 Each blue slot opens a plug-in window (0.17). Their values are `x_...` commands (`FXS` in engine.h, for example `x_thr 9 -24`); a value of
 -999, or `fxauto CH 0..4` (EQ, comp, gate, de-esser, ring stop), goes back to the type's own setting. Empty means automatic, and then
 the sound must be exactly the standard's.

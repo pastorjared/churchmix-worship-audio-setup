@@ -1,4 +1,4 @@
-CHURCHMIX 0.22 - FIRST REHEARSAL
+CHURCHMIX 0.23 - FIRST REHEARSAL
 
 This is a test version. Do not put it on a live service yet.
 Your Logic setup is not changed. To go back, quit ChurchMix and open Logic as usual.
@@ -47,20 +47,24 @@ Left and right channels (Keys L / Keys R) are joined by name. They move together
 There is no R button to press. Every channel is live once you press Start.
 
 COMING FROM LOGIC
-   Click a channel first. It lights up blue, and then its fader, knob and buttons work. M and S always work with one click.
+   The mixer is drawn like yours in Logic: same rows, same plug-in order, same colours, same fader scale and size.
+   Click a channel first. It lights up, and then its fader, knob and buttons work. M and S always work with one click.
    Hold the fader cap and drag to move it. Hovering never moves anything.
    Left and right (Keys 1L / Keys 1R, iMac L / iMac R ...) are linked: fader, M, S, Auto and tone move together.
    Pan, sends, input and type stay separate for each side.
    Fader, pan, M, S, input, Chan EQ, Comp, sends and Stereo Out are where you expect them.
    Type (top of the strip)  = the starting sound, like a channel strip setting
    Auto / Manual            = who has the fader. Drag it and it is yours (yellow). Double-click to give it back.
-   Click a channel's name or EQ to change its sound on the left.
-   Send buttons (Drums 2, Verb 1 ...) = blue is on. Click to switch. Set the amount in the panel on the left.
-   Bluish strips            = shared channels. See below.
+   Click the small EQ picture or any blue slot to open its window.
+   Sends (Bus 5, B 15 ...)  = blue is on. Click to switch. Turn the small knob beside it for the amount. Double-click it for the usual amount.
+                              Bus 5 = Drums 2, B 15 = Verb 1, B 17 = Verb 2, B 13 = Verb 3, B 21 = Slap, B 19 = Delay 1, B 23 = Delay 3.
+   Group / Lead             = your Logic groups. On singers it is the "Make lead" button.
+   Inspector (top left)     = opens a panel with extra controls: Louder / softer, tone, and Whole mix. It is closed to start with.
+   Yellow round icon        = shared channels. See below.
    Solo and mute change what the stream hears, the same as Logic. (See PRIVATE SOLO if you want it to be private.)
 
 VOCALS TOO LOUD, OR BAND TOO THIN?
-   Press Whole mix (top left) and move "Band fullness". Right = more band, left = more vocal. It only affects worship.
+   Press Inspector (top left), then Whole mix, and move "Band fullness". Right = more band, left = more vocal. It only affects worship.
    For one instrument, click its name and use "Louder / softer", or move its fader.
 
 CHAN EQ, COMP, GATE: OPEN THEM LIKE IN LOGIC
@@ -77,7 +81,7 @@ Click a blue slot on any strip and its window opens. Drag a window by its title.
 Drag a knob up or down. Double-click a knob, or press "Back to automatic", to undo. The round button switches it off and on.
 Left and right pairs change together. Auto never touches these: what you set stays, and it is saved.
 
-SHARED CHANNELS (the bluish strips)
+SHARED CHANNELS (the strips with a yellow round icon)
 One fader for a whole group. Auto never moves these, and never changes tone, reverb or sends. They are always yours.
    Drums = all the drums. Drums 2 = a squeezed copy of snare and toms, for punch.
    Vocals (Bus 7) = every singer. Click its name for all the vocal reverb and delay.
@@ -110,7 +114,7 @@ Auto still follows the X32 gain knobs. It just aims for your balance instead of 
 What it learns while someone is speaking is kept apart from what it learns in the music.
 It does not learn: in Live, from a mute, from a quick touch, or from a fader pulled all the way down.
 It can never learn to put the band or singers over a speaker.
-To see or clear what it learned, press Whole mix, or click one channel and press Forget.
+To see or clear what it learned, press Inspector, then Whole mix, or click one channel and press Forget.
 
 SAVE AS IDEAL MIX (top right)
 Mix the whole band by hand at rehearsal, then press it, type a name, and press Save this mix. Auto learns the full balance at once and takes the faders back.
@@ -120,7 +124,7 @@ SAVED MIXES: press Mixes (beside it) to pick a starting spot, like "Sunday Full 
    It does not keep mutes, inputs, names or types. Saving under the same name replaces that mix, and it asks first.
    Picking and saving are locked in Live. Pick your mix before the service starts.
    Save while the band plays, or within about 3 minutes after. Mixes made in Practice are kept too.
-In Whole mix: "Go back to it" restores the mix you used last, "Undo" takes back the last save, "Forget all" starts over.
+In Inspector, Whole mix: "Go back to it" restores the mix you used last, "Undo" takes back the last save, "Forget all" starts over.
 "How closely Auto follows you" sets how strongly it applies what it learned.
 
 AT REHEARSAL
