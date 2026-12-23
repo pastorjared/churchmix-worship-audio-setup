@@ -38,7 +38,7 @@ if part=='link':
     cmd('mute 12 1');ok('mute works in Logic',wait(lambda:L.mute[ix('Floor')]));cmd('mute 12 0');ok('and off',wait(lambda:not L.mute[ix('Floor')]))
     cmd('outmute 0 1');ok('Mute stream mutes Stereo Out in Logic',wait(lambda:L.mute[ix('Stereo Out')]));cmd('outmute 0 0');ok('and back',wait(lambda:not L.mute[ix('Stereo Out')]));ok('mutes pressed once each',len(L.log)==4,L.log)
     cmd('solo 8 1');ok('solo is left to Logic',not any(c['so'] for c in st()['ch']))
-    L.hand(ix('Bass DI'),-14);ok('a fader moved in Logic shows here and is yours',wait(lambda:lg()['it'][str(who[ix('Bass DI')])][2]==1 and abs(lg()['it'][str(who[ix('Bass DI')])][0]+14)<.1,8))
+    L.hand(ix('Bass DI'),-14);cmd('lgscan');ok('a fader moved in Logic shows here and is yours',wait(lambda:lg()['it'][str(who[ix('Bass DI')])][2]==1 and abs(lg()['it'][str(who[ix('Bass DI')])][0]+14)<.1,8))
     L.close();ok('Logic crashes: ChurchMix takes over',wait(lambda:lg()['sent']>.01 and not lg()['quiet'],4))
     logic(faders=REAL);ok('Logic comes back: silent again',wait(lambda:lg()['link'] and lg()['quiet'] and lg()['sent']<1e-4,14));cmd('lgsure')
     post('/stop');time.sleep(3);ok('stopped: still linked',lg()['link']);post('/start');time.sleep(2)
@@ -63,7 +63,7 @@ if part=='crash':
     cmd('b_fader 9 -5');time.sleep(2);print('    now',L.db(ix('Band')));cmd('lgmode 0');wait(lambda:not lg()['link'],8);ok('a hand on the band while it is down holds',True);ok('switch off: the band goes home, not higher',abs(L.db(ix('Band')))<.1,L.db(ix('Band')));ok('no wrong buttons',not L.bad,L.bad[:3]);post('/quit');p.wait(8)
 if part=='views':
     for name,k in[('banks that run past the end',dict(align=False)),('Tracks view without the shared faders',dict(tracks_only=True)),('mixer in another order',dict(names=OUT+AUX+CH[::-1]))]:
-        shutil.rmtree(T,1);os.makedirs(T);p=start();logic(faders=REAL,**k);cmd('lgmode 1');ok(name+': links',wait(lambda:lg()['link'],15));s=lg();D=[c['n'] for c in st()['ch']];good=sum(1 for i,(sn,w,_) in enumerate(s['slots']) if i<len(L.allv) and 0<=w<100 and D[w]==L.allv[i]);ok(name+': all 32 channels right',good==32,good);ok(name+': Band found','109' in s['it'])
+        shutil.rmtree(T,1);os.makedirs(T);p=start();logic(faders=REAL,**k);cmd('lgmode 1');ok(name+': links',wait(lambda:lg()['link'],15));s=lg();D=[c['n'] for c in st()['ch']];good=sum(1 for i,(sn,w,_) in enumerate(s['slots']) if i<len(L.allv) and 0<=w<100 and D[w]==L.allv[i]);ok(name+': all 32 channels right',good==32,good);ok(name+': Band found','109' in s['it']) if not k.get('tracks_only') else ok(name+': says that Band is missing','Band' in s['msg'],s['msg']);ok(name+': the view of the mixer is never changed',not L.glob)
         cmd('fader 25 -12');ok(name+': moves the right one',wait(lambda:abs(L.db(ix('P-Wireless'))+12)<.05));ok(name+': nothing else moved',L.f.count(db2pos(-8.0))>=30);L.close();post('/quit');p.wait(8)
 if part=='week':
     import array;loud=T+'/loud.f32';d=array.array('f');d.frombytes(open(F,'rb').read())

@@ -73,6 +73,7 @@ class Logic:
                             else: s.off=max(0,o)
                             s.show()
                     elif n==0x33:
+                        s.bad.append('changed the view of the mixer')
                         if v: s.glob=not s.glob;s.off=0;s.tx([0x90,0x33,127 if s.glob else 0]);s.show()
                     else: s.bad.append('pressed %02x'%n)
                 elif b[0]==0xf0 and b[5]==1: (s.wake() if s.refresh else s.show())   # a desk that was just switched on

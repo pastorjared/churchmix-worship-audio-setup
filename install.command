@@ -37,7 +37,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleName</key><string>ChurchMix</string>
 <key>CFBundleIconFile</key><string>ChurchMix</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.24</string>
+<key>CFBundleShortVersionString</key><string>0.25</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/><key>NSAllowsArbitraryLoadsInWebContent</key><true/></dict>

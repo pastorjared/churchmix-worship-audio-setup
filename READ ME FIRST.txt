@@ -1,4 +1,4 @@
-CHURCHMIX 0.24 - FIRST REHEARSAL
+CHURCHMIX 0.25 - FIRST REHEARSAL
 
 This is a test version. Do not put it on a live service yet.
 Your Logic setup is not changed. To go back, quit ChurchMix and open Logic as usual.
@@ -103,6 +103,8 @@ CHURCHMIX OR RUN LOGIC (the switch at the top left)
      Someone speaks: the Band and Vocals faders go down, and come back afterwards.
      It never touches EQ, compressors, gates, sends, pans, record or save.
    Remember this mix (in the Run Logic window) = press it when Logic sounds right. That is the balance it keeps, next week too.
+   Logic's mixer should be on Tracks, as always. ChurchMix never changes the view.
+   Moved a fader in Logic? ChurchMix sees it when it next needs that part of the mixer, or when you press Read Logic again.
    You move a channel fader, here or in Logic = it is yours. Double-click it here to give it back. It stays where you left it.
    Auto mix off = ChurchMix moves nothing in Logic.
    Switch back to ChurchMix, or quit it = the faders ChurchMix moved go back to where they were.

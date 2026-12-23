@@ -1,6 +1,6 @@
 // Run Logic: ChurchMix listens and moves the faders inside Logic Pro. Logic makes the sound, ChurchMix sends silence to the stream.
 // To Logic, ChurchMix looks like a Mackie Control, a desk with eight motor faders. Logic tells it the channel names and fader positions.
-// This file only ever sends: fader moves, fader touch, mute, bank left/right and global view. Never record, play, save or automation buttons.
+// This file only ever sends: fader moves, fader touch, mute and bank left/right. Never view, record, play, save or automation buttons.
 // Rules: start from where Logic's faders are, stay there, make small moves around that place, and put them back when switched off.
 #pragma once
 #include <array>
@@ -71,12 +71,12 @@ struct LogicDesk {
   std::mutex mx2; std::vector<Slot> slots; Item it[LG_N]; std::map<string, int> map; std::map<int, float> refs; struct Was { float base, now; }; std::map<string, Was> was;
   std::atomic<bool> on{false}, linked{false}, open{false}, everLinked{false}, silent{false}; std::atomic<int> rescan{0}; string msg; string file;
   // the desk as Logic sees it. Logic only sends what changes, so this is a copy of the whole thing
-  Wire w; char lcd[56]; int pos[8] = {}; bool mute[8] = {}, posSeen[8] = {}, view = false; double lastIn = 0, t0 = 0; bool heard = false, lcdNew = false;
+  Wire w; char lcd[56]; int pos[8] = {}; bool mute[8] = {}, posSeen[8] = {}; double lastIn = 0, t0 = 0; bool heard = false, lcdNew = false;
   int cur = -1;  // the slot under the first of the eight faders
-  bool touch[8] = {}; double touchT[8] = {}, stay = 0, poll = 0, nextTry = 0, bankT = 0, calm = 0; float duckNow = 0, voxNow = 0; std::atomic<bool> stop{false}, bye{false};
+  bool touch[8] = {}; double touchT[8] = {}, stay = 0, nextTry = 0, bankT = 0, calm = 0; float duckNow = 0, voxNow = 0; std::atomic<bool> stop{false}, bye{false};
   static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
   void note(int n, int v) { w.send({0x90, (unsigned char)n, (unsigned char)v}); }
-  void press(int n) { note(n, 127); note(n, 0); }
+  void press(int n) { if (n != 0x2e && n != 0x2f && (n < 0x10 || n > 0x17)) return; note(n, 127); note(n, 0); }  // bank and mute, nothing else
   string cell(int i) const { string s(lcd + i * 7, 7); while (!s.empty() && s.back() == ' ') s.pop_back(); size_t k = s.find_first_not_of(' '); return k == string::npos ? "" : s.substr(k); }
   static bool same(const string& a, const string& b) { if (a.size() != b.size()) return false; for (size_t i = 0; i < a.size(); i++) if (a[i] != b[i] && a[i] != 1 && b[i] != 1 && a[i] != '?' && b[i] != '?') return false; return true; }
   std::array<string, 8> cells() const { std::array<string, 8> a; for (int i = 0; i < 8; i++) a[i] = cell(i); return a; }
@@ -89,7 +89,7 @@ struct LogicDesk {
         else if (c == 0x13) w.send({0xf0, 0, 0, 0x66, 0x14, 0x14, 'V', '3', '.', '0', '0', 0xf7});
         else if (c == 0x12) for (size_t i = 7; i + 1 < b.size(); i++) { size_t k = b[6] + i - 7; if (k < 56) { lcd[k] = b[i] < 32 ? ' ' : b[i]; lcdNew = true; } } }
       else if (t == 0xe0 && ch < 8 && b.size() == 3) { pos[ch] = b[1] | b[2] << 7; posSeen[ch] = true; }
-      else if ((t == 0x90 || t == 0x80) && b.size() == 3) { int v = t == 0x80 ? 0 : b[2]; if (b[1] >= 0x10 && b[1] < 0x18) mute[b[1] - 0x10] = v == 127; else if (b[1] == 0x33) view = v > 0; } } }
+      else if ((t == 0x90 || t == 0x80) && b.size() == 3) { int v = t == 0x80 ? 0 : b[2]; if (b[1] >= 0x10 && b[1] < 0x18) mute[b[1] - 0x10] = v == 127; } } }
   bool settle(double lo, double hi) { double s = now(); for (;;) { usleep(4000); pump(); double n = now(); if (stop) return false; if (n - s > hi || (n - s > lo && n - lastIn > .035)) return true; } }
   void letGo() { for (int i = 0; i < 8; i++) if (touch[i]) { note(0x68 + i, 0); touch[i] = false; } }
   void bank(int dir) { letGo(); press(dir < 0 ? 0x2e : 0x2f); bankT = now(); settle(.045, .4); }
@@ -114,10 +114,12 @@ struct LogicDesk {
     for (size_t s = 0; s < slots.size(); s++) { auto m = map.find(slots[s].key); if (m == map.end()) continue; slots[s].sure = true; if (m->second < 0) continue; for (size_t o = 0; o < order.size(); o++) if (order[o] == m->second && !used[o]) take((int)s, (int)o, 100, true); }
     for (;;) { int best = 0, bs = -1, bo = -1; for (size_t s = 0; s < slots.size(); s++) if (slots[s].who < 0 && !slots[s].sure && !slots[s].name.empty()) for (size_t o = 0; o < order.size(); o++) if (!used[o]) { int f = lgFit(slots[s].name, names[o]); if (f > best) { best = f; bs = (int)s; bo = (int)o; } } if (!best) break; take(bs, bo, best, false); }
     return hit; }
+  // What Logic showed, to look at later if something is off. Names and fader places only
+  void diary() { std::ofstream f(file.substr(0, file.rfind('/') + 1) + "logic seen.txt"); std::lock_guard<std::mutex> l(mx2); f << "ChurchMix saw " << slots.size() << " channels in Logic. Name on the desk, fader, mute, what ChurchMix took it for\n"; for (auto& z : slots) f << z.name << "\t" << (z.seen ? lgDb(z.pos) : NAN) << "\t" << z.mute << "\t" << z.who << (z.sure ? " checked" : "") << "\n"; }
   bool scan() {
-    rescan = 0; if (!scanView()) return false; int a = guess(); auto good = [&] { std::lock_guard<std::mutex> l(mx2); return it[MAXCH + B_BAND].slot >= 0 && it[MAXCH + B_VOCALS].slot >= 0; };
-    if (!good()) { press(0x33); settle(.08, .5); if (scanView() && guess() > a) {} else if (!stop) { press(0x33); settle(.08, .5); scanView(); guess(); } }
-    std::lock_guard<std::mutex> l(mx2); for (auto& i : it) { if (i.slot < 0) continue; auto& s = slots[i.slot]; float f = lgDb(s.pos); auto r = was.find(s.key); i.off = i.want = 0; i.base = f;
+    // Never press Global View here. In the real Logic that button switches the church's mixer from Tracks to All and brings out every hidden channel
+    rescan = 0; std::map<string, int> old; { std::lock_guard<std::mutex> l(mx2); for (auto& z : slots) if (z.seen) old[z.key] = z.pos; } if (!scanView()) return false; guess(); diary();
+    std::lock_guard<std::mutex> l(mx2); for (auto& i : it) { if (i.slot < 0) continue; auto& s = slots[i.slot]; float f = lgDb(s.pos); auto r = was.find(s.key); i.off = i.want = 0; i.base = f; { auto o = old.find(s.key); if (o != old.end() && abs(o->second - s.pos) > 24 && s.who < LG_BUS) i.yours = true; }  // moved by a person since the last time
       if (r != was.end() && fabsf(r->second.now - f) < 2.5f && fabsf(r->second.base - f) > .05f) { i.base = r->second.base; i.off = f - i.base; } }  // Logic is still where ChurchMix left it, for example after a crash while someone spoke
     return true; }
 
@@ -129,17 +131,17 @@ struct LogicDesk {
     std::lock_guard<std::mutex> l(mx2); bool speak = C.scene == S_PREACH || C.scene == S_ALTAR, live = running && !practice, act = C.autoOn && !home;  // stopped or practising: shared faders go home, channels stay
     if (home) { duckNow = voxNow = 0; } else if (act) {  // steps with a gap between them, so a fader does not tremble
       float d = speak && live ? clampf(C.mDuck, -14, 0) : 0, v = live ? clampf(C.mSing, -14, 0) : 0; if (fabsf(d - duckNow) > 2 || (d > -.3f && duckNow < 0)) duckNow = d; if (fabsf(v - voxNow) > 2 || (v > -.3f && voxNow < 0)) voxNow = v; }
-    bool bandBus = it[MAXCH + B_BAND].slot >= 0, voxBus = it[MAXCH + B_VOCALS].slot >= 0;
+    
     for (int x = 0; x < LG_N; x++) { auto& i = it[x]; if (i.slot < 0) continue; if (home) { i.want = 0; if (fabsf(i.off) > .02f) i.off = slew(i.off, 0, 30 * dt, 30 * dt); continue; }
       if (!act) continue; if (!slots[i.slot].sure) { i.want = 0; continue; } float want = 0;
       if (x == MAXCH + B_BAND) want = duckNow; else if (x == MAXCH + B_VOCALS) want = voxNow;
-      else if (x < MAXCH) { auto& c = C.ch[x]; int r = c.role; bool sing = isSinger(r), sp = isSpeech(r), band = !sing && !sp && r != R_VIDEO && r != R_ROOM && r != R_OFF;
+      else if (x < MAXCH) { auto& c = C.ch[x]; int r = c.role; bool sing = isSinger(r), sp = isSpeech(r);
         if (r == R_OFF || i.yours || c.manual) { i.want = 0; if (i.yours) continue; }
         else { float m = c.mPlace; bool ok = live && m > -100 && c.mSet;  // where ChurchMix would put this channel, measured from the mic. Only the change since the good mix counts
           if (ok && c.mActive) i.heard += dt; if (std::isnan(i.ref) && ok) { auto q = refs.find(x); if (q != refs.end()) i.ref = q->second; else if (i.heard > 15) i.ref = m; }
           if (!std::isnan(i.ref) && ok && c.mActive && (sp || !speak)) { float e = m - i.ref, dead = sing || sp ? 1.5f : 3, lo = sing || sp ? -5 : -6, hi = sing || sp ? 5 : 3; float held = i.want; e = clampf(e, lo, hi); if (fabsf(e) < dead * .6f) e = 0; else if (fabsf(e) < dead) e = held; if (fabsf(e - held) > dead * .6f || e == 0) i.want = e; }
           want = i.want; }
-        if (!i.yours) { if (band && !bandBus) want += duckNow; if (sing && !voxBus) want += voxNow; if (r == R_VIDEO) want += live && fabsf(C.mVid) > 1 ? clampf(C.mVid, -22, 0) : 0; } }
+        if (!i.yours) { if (r == R_VIDEO) want += live && fabsf(C.mVid) > 1 ? clampf(C.mVid, -22, 0) : 0; } }
       else continue;
       if (want > -.3f) i.held = NAN; else if (x >= MAXCH && !std::isnan(i.held)) want = i.held;
       bool fast = x >= MAXCH || C.ch[std::min(x, MAXCH - 1)].role == R_VIDEO || want < i.off - 6; want = clampf(want, -60 - i.base, std::max(0.f, 6 - i.base)); if (i.base < -45) want = std::min(want, 0.f);  // a fader that is all the way down stays down
@@ -178,13 +180,12 @@ struct LogicDesk {
       if (!linked) { if (bye || n < nextTry) continue; nextTry = n + 3; for (int k = 0; k < 8; k++) posSeen[k] = false; hello(); for (int k = 0; k < 8; k++) note(0x68 + k, 0); press(0x2f); settle(.1, .5); press(0x2e); settle(.1, .5);
         if (!lcdNew) { say("Logic is open but is not talking to ChurchMix yet. Do the one-time setup: Setup, then Run Logic."); continue; }
         say("Reading the channels in Logic..."); if (!scan()) { say("Logic is connected but showed no channels. Open your project in Logic."); continue; }
-        linked = true; everLinked = true; { std::lock_guard<std::mutex> l(mx2); int un = 0; for (auto& z : slots) un += !z.name.empty() && !z.seen; msg = un ? "Logic has not told ChurchMix where every fader is. Quit Logic and open it again, with ChurchMix already open." : ""; } continue; }
+        linked = true; everLinked = true; { std::lock_guard<std::mutex> l(mx2); int un = 0; for (auto& z : slots) un += !z.name.empty() && !z.seen; msg = un ? "Logic has not told ChurchMix where every fader is. Quit Logic and open it again, with ChurchMix already open." : it[MAXCH + B_BAND].slot < 0 || it[MAXCH + B_VOCALS].slot < 0 ? "Connected, but the Band or Vocals fader of Logic was not found. Press Run Logic and pick it in the list." : ""; } continue; }
       if (rescan) { letGo(); saveWas(); loadWas(); if (!scan()) { lose("Reading the channels in Logic again..."); continue; } }
       think(dt, home); if (where(cur) != cur) { if (!calm) calm = n; if (n - calm > 1.5) { calm = 0; rescan = 1; } continue; } calm = 0;  // the desk shows something else for a moment: move nothing until the names are right again
       readBank(); bool busy = writeBank(); if (n > sv) { sv = n + .2; saveWas(); }
       if (home && !busy) { bool done = true; { std::lock_guard<std::mutex> l(mx2); for (auto& i : it) done = done && fabsf(i.off) < .05f; } if (done && neediest() < 0) { saveWas(); lose(""); if (bye) return; continue; } }
-      if (busy && n - stay < .5) continue; int b = neediest(); if (b >= 0 && !shows(b)) { stay = now(); if (!goTo(b)) rescan = 1; poll = now() + .6; continue; }
-      if (!busy && n > poll && !home) { poll = n + .6; stay = n; int n8 = (int)slots.size(); if (n8 > 8) { static int dir = 1; if (cur + 8 >= n8) dir = -1; else if (cur == 0) dir = 1; if (!goTo(dir > 0 ? std::min(n8 - 1, cur + 8) : cur - 1)) rescan = 1; } } }
+      if (busy && n - stay < .5) continue; int b = neediest(); if (b >= 0 && !shows(b)) { stay = now(); if (!goTo(b)) rescan = 1; continue; } }
     letGo(); }
 
   // ---- buttons. true = this one was for Logic
@@ -200,7 +201,7 @@ struct LogicDesk {
   void keep() { std::lock_guard<std::mutex> l(mx2); refs.clear(); for (int x = 0; x < LG_N; x++) { auto& i = it[x]; if (i.slot < 0) continue; if (x < MAXCH) { i.base = clampf(i.base + i.off, -60, 6); i.off = i.want = 0; i.yours = false; i.heard = 0; i.ref = NAN; float m = C.ch[x].mPlace; if (m > -100 && C.ch[x].mSet) { i.ref = m; refs[x] = m; } } } }
   void sureAll() { std::lock_guard<std::mutex> l(mx2); for (auto& s : slots) { map[s.key] = s.who; s.sure = true; } }
   void pick(int s, int who) { { std::lock_guard<std::mutex> l(mx2); if (s < 0 || s >= (int)slots.size()) return; for (auto& z : slots) if (who >= 0 && z.who == who) map[z.key] = -1; map[slots[s].key] = who; } saveWas(); rescan = 1; }
-  string text() { std::ostringstream o; std::lock_guard<std::mutex> l(mx2); o << "lgon 0 " << (on ? 1 : 0) << "\nlgever 0 " << (everLinked ? 1 : 0) << "\n"; for (auto& m : map) o << "lgmap " << m.second << " " << m.first << "\n"; for (auto& r : refs) o << "lgref " << r.first << " " << r.second << "\n"; return o.str(); }
+  string text() { std::ostringstream o; std::lock_guard<std::mutex> l(mx2); o << "lgon 0 " << (on ? 1 : 0) << "\nlgever 0 " << (everLinked ? 1 : 0) << "\n"; for (auto& m : map) o << "lgmap2 " << m.second << " " << m.first << "\n"; for (auto& r : refs) o << "lgref2 " << r.first << " " << r.second << "\n"; return o.str(); }
   string json() {
     std::ostringstream o; o << "\"on\":" << (on ? 1 : 0) << ",\"link\":" << (linked ? 1 : 0) << ",\"open\":" << (open ? 1 : 0) << ",\"quiet\":" << (silent ? 1 : 0); std::lock_guard<std::mutex> l(mx2); int unsure = 0; for (auto& s : slots) unsure += !s.sure && !s.name.empty(); o << ",\"sent\":" << C.sent << ",\"msg\":" << js(msg) << ",\"unsure\":" << (linked ? unsure : 0) << ",\"kept\":" << refs.size() << ",\"slots\":[";
     for (size_t s = 0; s < slots.size(); s++) o << (s ? "," : "") << "[" << js(slots[s].name) << "," << slots[s].who << "," << (int)slots[s].sure << "]"; o << "],\"it\":{"; bool c = false;
